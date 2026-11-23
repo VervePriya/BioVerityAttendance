@@ -1,5 +1,7 @@
 
 package com.bioverity.attendance.data.api
+import com.bioverity.attendance.data.model.RefreshTokenRequest
+import com.bioverity.attendance.data.model.RefreshTokenResponse
 
 import com.bioverity.attendance.data.model.AttendanceResponse
 import com.bioverity.attendance.data.model.LoginRequest
@@ -138,6 +140,15 @@ interface FaceApiService {
     suspend fun rejectLeave(
         @Path("leave_id") leaveId: String
     ): LeaveResponse
+
+    // ---------------------------------------------------------
+// REFRESH AUTHENTICATION TOKEN
+// ---------------------------------------------------------
+
+    @POST("auth/refresh")
+    suspend fun refreshAccessToken(
+        @Body request: RefreshTokenRequest
+    ): RefreshTokenResponse
 
     // ---------------------------------------------------------
     // GEMINI AI ASSISTANT

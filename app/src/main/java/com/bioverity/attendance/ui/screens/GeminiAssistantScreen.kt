@@ -1,6 +1,7 @@
 
 package com.bioverity.attendance.ui.screens
-
+import com.bioverity.attendance.data.model.RefreshTokenRequest
+import retrofit2.HttpException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -119,7 +120,6 @@ fun GeminiAssistantScreen(
                         answer = ""
                         error = ""
 
-
                         try {
                             val accessToken = AppSession.getAccessToken(context)
 
@@ -128,26 +128,66 @@ fun GeminiAssistantScreen(
                                 return@launch
                             }
 
+                            val prompt = question.trim()
 
-                            val response = ApiClient.api.askGemini(
-                                authorization = "Bearer $accessToken",
-                                request = GeminiRequest(
-                                    prompt = question.trim()
+                            // First attempt using the current access token
+                            val response = try {
+                                ApiClient.api.askGemini(
+                                    authorization = "Bearer $accessToken",
+                                    request = GeminiRequest(prompt = prompt)
                                 )
-                            )
+                            } catch (e: HttpException) {
 
+                                // Refresh only when the API returns HTTP 401
+                                if (e.code() != 401) {
+                                    throw e
+                                }
+
+                                val refreshToken = AppSession.getRefreshToken(context)
+
+                                if (refreshToken.isNullOrBlank()) {
+                                    error = "Your login session has expired. Please log in again."
+                                    return@launch
+                                }
+
+                                // Request new tokens
+                                val refreshResponse = try {
+                                    ApiClient.api.refreshAccessToken(
+                                        RefreshTokenRequest(refreshToken)
+                                    )
+                                } catch (refreshError: Exception) {
+                                    error = "Your login session has expired. Please log in again."
+                                    return@launch
+                                }
+
+                                val newAccessToken = refreshResponse.accessToken
+                                val newRefreshToken = refreshResponse.refreshToken
+
+                                if (
+                                    !refreshResponse.success ||
+                                    newAccessToken.isNullOrBlank() ||
+                                    newRefreshToken.isNullOrBlank()
+                                ) {
+                                    error = "Your login session has expired. Please log in again."
+                                    return@launch
+                                }
+
+                                // Save the renewed tokens
+                                AppSession.updateTokens(
+                                    context,
+                                    newAccessToken,
+                                    newRefreshToken
+                                )
+
+                                // Retry Gemini once using the new access token
+                                ApiClient.api.askGemini(
+                                    authorization = "Bearer $newAccessToken",
+                                    request = GeminiRequest(prompt = prompt)
+                                )
+                            }
 
                             if (response.success) {
                                 answer = response.answer ?: "No answer received."
-                            } else {
-                                error = "Unable to generate a response."
-                            }
-
-
-
-                            if (response.success) {
-                                answer = response.answer
-                                    ?: "No answer received."
                             } else {
                                 error = "Unable to generate a response."
                             }
