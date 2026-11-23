@@ -213,6 +213,7 @@ fun GeminiAssistantScreen(
                                                 answerScrollState.maxValue.toFloat()
 
                                     val scrollbarTop =
+
                                         (size.height - scrollbarHeight) * scrollFraction
 
                                     drawRoundRect(
