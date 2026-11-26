@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -46,16 +47,31 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.bioverity.attendance.data.model.AttendanceRecord
 import com.bioverity.attendance.ui.components.BottomNavigationBar
+import com.bioverity.attendance.ui.theme.AttendanceGradientEnd
+import com.bioverity.attendance.ui.theme.AttendanceGradientMiddle
+import com.bioverity.attendance.ui.theme.AttendanceGradientStart
 import com.bioverity.attendance.ui.theme.Background
 import com.bioverity.attendance.ui.theme.CardWhite
+import com.bioverity.attendance.ui.theme.Navy
+import com.bioverity.attendance.ui.theme.NavyDark
 import com.bioverity.attendance.ui.theme.Success
 import com.bioverity.attendance.ui.theme.SuccessLight
 import com.bioverity.attendance.ui.theme.Teal
 import com.bioverity.attendance.ui.theme.TealLight
 import com.bioverity.attendance.ui.theme.TextPrimary
 import com.bioverity.attendance.ui.theme.TextSecondary
+
 import com.bioverity.attendance.viewmodel.AttendanceOverview
 import com.bioverity.attendance.viewmodel.AttendanceViewModel
+
+private val HeaderGradient = Brush.horizontalGradient(
+    colors = listOf(
+        AttendanceGradientStart,
+        AttendanceGradientMiddle,
+        AttendanceGradientEnd
+    )
+)
+
 
 @Composable
 fun AttendanceScreen(
@@ -284,13 +300,14 @@ private fun TodayAttendanceCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Teal
+            containerColor = Color.Transparent
         )
     ) {
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(HeaderGradient)
                 .padding(20.dp)
         ) {
 
@@ -573,7 +590,8 @@ private fun FaceAttendanceCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CardWhite
+            containerColor = Color.Transparent
+
         ),
         elevation =
             CardDefaults.cardElevation(
@@ -584,6 +602,7 @@ private fun FaceAttendanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(HeaderGradient)
                 .padding(20.dp)
         ) {
 
@@ -607,7 +626,7 @@ private fun FaceAttendanceCard(
                         imageVector =
                             Icons.Default.CameraAlt,
                         contentDescription = null,
-                        tint = Teal,
+                        tint = NavyDark,
                         modifier =
                             Modifier.size(27.dp)
                     )
@@ -623,7 +642,7 @@ private fun FaceAttendanceCard(
 
                     Text(
                         text = "Mark Attendance",
-                        color = TextPrimary,
+                        color = Color.White,
                         style =
                             MaterialTheme.typography.titleMedium,
                         fontWeight =
@@ -652,6 +671,7 @@ private fun FaceAttendanceCard(
                 onClick = onFaceRecognition,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
+
             ) {
 
                 Icon(
