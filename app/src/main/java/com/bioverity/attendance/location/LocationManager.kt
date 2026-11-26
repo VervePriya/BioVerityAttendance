@@ -17,9 +17,9 @@ class LocationManager(
 
     companion object {
 
-        // Temporary office/reference location for testing
-        const val OFFICE_LATITUDE = 6.872289938616773
-        const val OFFICE_LONGITUDE = 79.86588002698302
+        //negambo office/reference location
+        const val OFFICE_LATITUDE = 7.209267441141675
+        const val OFFICE_LONGITUDE = 79.84759635122339
 
         // Employee must be within 100 meters
         const val OFFICE_RADIUS_METERS = 100f

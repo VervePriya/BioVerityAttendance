@@ -642,7 +642,7 @@ private fun FaceAttendanceCard(
 
                     Text(
                         text = "Mark Attendance",
-                        color = Color.White,
+                        color = CardWhite,
                         style =
                             MaterialTheme.typography.titleMedium,
                         fontWeight =

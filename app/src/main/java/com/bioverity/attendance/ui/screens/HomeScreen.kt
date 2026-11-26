@@ -830,7 +830,7 @@ private fun LocationCard(
         }
 
         LocationUiState.Checking -> {
-            iconColor = Teal
+            iconColor = Purple
             iconBackground = TealLight
             title = "Checking location"
             subtitle = "Getting your current location..."
