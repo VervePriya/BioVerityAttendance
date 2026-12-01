@@ -1,4 +1,3 @@
-
 package com.bioverity.attendance.data.model
 
 import com.google.gson.annotations.SerializedName
@@ -15,6 +14,14 @@ data class LeaveApplicationRequest(
     val reason: String,
 
     @SerializedName("attachment_url")
-    val attachmentUrl: String?
-)
+    val attachmentUrl: String?,
 
+    @SerializedName("end_date")
+    val endDate: String? = null,
+
+    @SerializedName("leave_type")
+    val leaveType: String? = null,
+
+    @SerializedName("total_hours")
+    val totalHours: Double? = null
+)

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.bioverity.attendance.data.api.ApiClient
 import com.bioverity.attendance.data.model.LeaveApplication
 import com.bioverity.attendance.data.model.LeaveApplicationRequest
+import com.bioverity.attendance.data.model.LeaveBalanceResponse
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+
 
 import java.io.File
 
@@ -92,6 +94,15 @@ class LeaveViewModel : ViewModel() {
 
 
     private var personId: String? = null
+    // ---------------------------------------------------------
+// EMPLOYEE LEAVE BALANCE
+// ---------------------------------------------------------
+
+    private val _leaveBalance =
+        MutableStateFlow<LeaveBalanceResponse?>(null)
+
+    val leaveBalance: StateFlow<LeaveBalanceResponse?> =
+        _leaveBalance.asStateFlow()
 
 
     // ---------------------------------------------------------
@@ -100,6 +111,37 @@ class LeaveViewModel : ViewModel() {
 
     fun setPersonId(personId: String) {
         this.personId = personId
+    }
+    fun loadLeaveBalance() {
+
+        val currentPersonId = personId
+
+        if (currentPersonId.isNullOrBlank()) {
+            _errorMessage.value =
+                "Employee information is not available."
+            return
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                val response =
+                    ApiClient.api.getLeaveBalance(currentPersonId)
+
+                if (response.success) {
+                    _leaveBalance.value = response
+                } else {
+                    _errorMessage.value =
+                        "Failed to load leave balance."
+                }
+
+            } catch (e: Exception) {
+
+                _errorMessage.value =
+                    e.message ?: "Unable to load leave balance."
+            }
+        }
     }
 
 
@@ -231,6 +273,8 @@ class LeaveViewModel : ViewModel() {
                     _successMessage.value =
                         response.message
                             ?: "Leave application approved."
+                    loadLeaveApplications()
+                    loadLeaveBalance()
 
                 } else {
 
@@ -318,9 +362,13 @@ class LeaveViewModel : ViewModel() {
     // SUBMIT LEAVE
     // ---------------------------------------------------------
 
+
     fun submitLeave(
         context: Context,
         leaveDate: String,
+        endDate: String,
+        leaveType: String,
+        shortLeaveHours: String,
         reason: String,
         fileUri: Uri?
     ) {
@@ -341,6 +389,26 @@ class LeaveViewModel : ViewModel() {
             return
         }
 
+        if (endDate < leaveDate) {
+            _errorMessage.value =
+                "End date cannot be before leave date."
+            return
+        }
+
+        val totalHours = if (leaveType == "Short Leave") {
+            shortLeaveHours.toDoubleOrNull()
+        } else {
+            null
+        }
+
+        if (leaveType == "Short Leave") {
+            if (totalHours == null || totalHours <= 0) {
+                _errorMessage.value =
+                    "Please enter valid Short Leave hours."
+                return
+            }
+        }
+
         _errorMessage.value = null
         _successMessage.value = null
 
@@ -357,21 +425,19 @@ class LeaveViewModel : ViewModel() {
                     val contentResolver =
                         context.contentResolver
 
-                    val fileName =
-                        getFileName(
-                            context,
-                            fileUri
-                        ) ?: "attachment"
+                    val fileName = getFileName(
+                        context,
+                        fileUri
+                    ) ?: "attachment"
 
                     val mimeType =
                         contentResolver.getType(fileUri)
                             ?: "application/octet-stream"
 
-                    val tempFile =
-                        File(
-                            context.cacheDir,
-                            fileName
-                        )
+                    val tempFile = File(
+                        context.cacheDir,
+                        fileName
+                    )
 
                     contentResolver
                         .openInputStream(fileUri)
@@ -384,10 +450,9 @@ class LeaveViewModel : ViewModel() {
                                     input.copyTo(output)
                                 }
 
-                        }
-                        ?: throw Exception(
-                            "Unable to read selected attachment."
-                        )
+                        } ?: throw Exception(
+                        "Unable to read selected attachment."
+                    )
 
                     val requestBody =
                         tempFile.asRequestBody(
@@ -413,7 +478,6 @@ class LeaveViewModel : ViewModel() {
                         )
 
                     if (!uploadResponse.success) {
-
                         throw Exception(
                             uploadResponse.message
                                 ?: "Failed to upload attachment."
@@ -424,7 +488,6 @@ class LeaveViewModel : ViewModel() {
                         uploadResponse.attachmentUrl
 
                     if (attachmentUrl.isNullOrBlank()) {
-
                         throw Exception(
                             "Attachment uploaded but URL was not returned."
                         )
@@ -438,7 +501,10 @@ class LeaveViewModel : ViewModel() {
                         personId = currentPersonId,
                         leaveDate = leaveDate,
                         reason = cleanReason,
-                        attachmentUrl = attachmentUrl
+                        attachmentUrl = attachmentUrl,
+                        endDate = endDate,
+                        leaveType = leaveType,
+                        totalHours = totalHours
                     )
 
                 val response =
@@ -476,6 +542,7 @@ class LeaveViewModel : ViewModel() {
             }
         }
     }
+
 
 
     // ---------------------------------------------------------

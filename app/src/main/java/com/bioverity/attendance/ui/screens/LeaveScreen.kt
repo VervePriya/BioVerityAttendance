@@ -43,6 +43,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +101,10 @@ fun LeaveScreen(
 
     val leaveApplications by
     viewModel.leaveApplications
+        .collectAsStateWithLifecycle()
+
+    val leaveBalance by
+    viewModel.leaveBalance
         .collectAsStateWithLifecycle()
 
 
@@ -199,6 +204,27 @@ fun LeaveScreen(
     var reason by remember {
         mutableStateOf("")
     }
+    // Leave type
+    var selectedLeaveType by remember {
+        mutableStateOf("Sick Leave")
+    }
+    var leaveTypeExpanded by remember {
+        mutableStateOf(false)
+    }
+
+// End date for multi-day leave
+    var selectedEndDate by remember {
+        mutableStateOf(selectedDate)
+    }
+
+    var displayEndDate by remember {
+        mutableStateOf(displayDate)
+    }
+
+// Short leave duration
+    var shortLeaveHours by remember {
+        mutableStateOf("")
+    }
 
 
     /*
@@ -232,6 +258,10 @@ fun LeaveScreen(
     LaunchedEffect(Unit) {
 
         viewModel.loadLeaveApplications()
+
+
+            viewModel.loadLeaveBalance()
+
     }
 
 
@@ -473,418 +503,748 @@ fun LeaveScreen(
 
             /*
              * ====================================================
-             * PAGE HEADING
+             * EMPLOYEE LEAVE BALANCE DASHBOARD
              * ====================================================
              */
 
-            item {
 
-                Text(
 
-                    text =
-                        "Apply for Leave",
+                item {
 
-                    fontSize = 22.sp,
+                    val balance = leaveBalance
 
-                    fontWeight =
-                        FontWeight.Bold
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(6.dp)
-                )
-
-                Text(
-
-                    text =
-                        "Submit a leave request for today or a future date.",
-
-                    fontSize = 14.sp,
-
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onSurfaceVariant
-                )
-            }
-
-
-            /*
-             * ====================================================
-             * LEAVE DATE
-             * ====================================================
-             */
-
-            item {
-
-                Text(
-
-                    text =
-                        "Leave Date",
-
-                    fontSize = 14.sp,
-
-                    fontWeight =
-                        FontWeight.SemiBold
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(6.dp)
-                )
-
-                OutlinedButton(
-
-                    onClick = {
-
-                        val calendar =
-                            Calendar.getInstance()
-
-                        val year =
-                            calendar.get(
-                                Calendar.YEAR
-                            )
-
-                        val month =
-                            calendar.get(
-                                Calendar.MONTH
-                            )
-
-                        val day =
-                            calendar.get(
-                                Calendar.DAY_OF_MONTH
-                            )
-
-
-                        val datePicker =
-                            DatePickerDialog(
-
-                                context,
-
-                                { _, selectedYear,
-                                  selectedMonth,
-                                  selectedDay ->
-
-                                    val selectedCalendar =
-                                        Calendar.getInstance()
-
-                                    selectedCalendar.set(
-
-                                        selectedYear,
-
-                                        selectedMonth,
-
-                                        selectedDay
-                                    )
-
-
-                                    selectedDate =
-                                        SimpleDateFormat(
-
-                                            "yyyy-MM-dd",
-
-                                            Locale.getDefault()
-
-                                        ).format(
-                                            selectedCalendar.time
-                                        )
-
-
-                                    displayDate =
-                                        SimpleDateFormat(
-
-                                            "dd MMMM yyyy",
-
-                                            Locale.getDefault()
-
-                                        ).format(
-                                            selectedCalendar.time
-                                        )
-                                },
-
-                                year,
-                                month,
-                                day
-                            )
-
-
-                        /*
-                         * Prevent past dates.
-                         */
-
-                        val today =
-                            Calendar.getInstance().apply {
-
-                                set(
-                                    Calendar.HOUR_OF_DAY,
-                                    0
-                                )
-
-                                set(
-                                    Calendar.MINUTE,
-                                    0
-                                )
-
-                                set(
-                                    Calendar.SECOND,
-                                    0
-                                )
-
-                                set(
-                                    Calendar.MILLISECOND,
-                                    0
-                                )
-                            }
-
-
-                        datePicker
-                            .datePicker
-                            .minDate =
-                            today.timeInMillis
-
-
-                        datePicker.show()
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    shape =
-                        RoundedCornerShape(12.dp)
-                ) {
-
-                    Icon(
-
-                        imageVector =
-                            Icons.Default.CalendarMonth,
-
-                        contentDescription =
-                            null
-                    )
-
-                    Spacer(
-                        modifier =
-                            Modifier.size(8.dp)
-                    )
-
-                    Text(
-                        text = displayDate
-                    )
-                }
-            }
-
-
-            /*
-             * ====================================================
-             * REASON
-             * ====================================================
-             */
-
-            item {
-
-                Text(
-
-                    text =
-                        "Reason for Leave",
-
-                    fontSize = 14.sp,
-
-                    fontWeight =
-                        FontWeight.SemiBold
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(6.dp)
-                )
-
-                OutlinedTextField(
-
-                    value =
-                        reason,
-
-                    onValueChange = {
-                        reason = it
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    minLines = 4,
-
-                    maxLines = 6,
-
-                    placeholder = {
-
-                        Text(
-                            text =
-                                "Enter reason for leave"
-                        )
-                    },
-
-                    shape =
-                        RoundedCornerShape(12.dp)
-                )
-            }
-
-
-            /*
-             * ====================================================
-             * ATTACHMENT
-             * ====================================================
-             */
-
-            item {
-
-                Text(
-
-                    text =
-                        "Attachment",
-
-                    fontSize = 14.sp,
-
-                    fontWeight =
-                        FontWeight.SemiBold
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(4.dp)
-                )
-
-                Text(
-
-                    text =
-                        "Optional. You can attach a PDF or image.",
-
-                    fontSize = 13.sp,
-
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onSurfaceVariant
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(8.dp)
-                )
-
-
-                OutlinedButton(
-
-                    onClick = {
-
-                        filePickerLauncher
-                            .launch("*/*")
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    shape =
-                        RoundedCornerShape(12.dp)
-                ) {
-
-                    Icon(
-
-                        imageVector =
-                            Icons.Default.AttachFile,
-
-                        contentDescription =
-                            "Attach file"
-                    )
-
-                    Spacer(
-                        modifier =
-                            Modifier.size(8.dp)
-                    )
-
-                    Text(
-                        text = "Choose File"
-                    )
-                }
-
-
-                /*
-                 * Selected file
-                 */
-
-                selectedFileName?.let { fileName ->
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(8.dp)
-                    )
-
-                    Card(
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        shape =
-                            RoundedCornerShape(10.dp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
 
-                        Row(
+                        // Dashboard heading
 
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-
-                            verticalAlignment =
-                                Alignment.CenterVertically
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.primaryContainer
+                            ),
+                            elevation = CardDefaults.cardElevation(
+                                defaultElevation = 0.dp
+                            )
                         ) {
 
-                            Icon(
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
 
-                                imageVector =
-                                    Icons.Default.AttachFile,
+                                Text(
+                                    text = "LEAVE MANAGEMENT",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
 
-                                contentDescription =
-                                    null
-                            )
+                                Text(
+                                    text = "My Leave Balance",
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
 
-                            Spacer(
-                                modifier =
-                                    Modifier.size(8.dp)
+                                Text(
+                                    text = balance?.year?.let {
+                                        "Your leave summary for $it"
+                                    } ?: "Loading your leave summary...",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+
+                        if (balance != null) {
+
+                            Text(
+                                text = "Available Leave Categories",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
                             )
 
                             Text(
-
-                                text =
-                                    fileName,
-
-                                modifier =
-                                    Modifier.weight(1f),
-
-                                maxLines = 1,
-
-                                overflow =
-                                    TextOverflow.Ellipsis
+                                text = "View your entitlement, usage and remaining balance.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            IconButton(
+                            // Annual Leave
 
+                            LeaveBalanceRow(
+                                title = "Annual Leave",
+                                entitled = balance.annualLeave.entitledDays,
+                                used = balance.annualLeave.usedDays,
+                                remaining = balance.annualLeave.remainingDays,
+                                unit = "days"
+                            )
+
+                            // Casual Leave
+
+                            LeaveBalanceRow(
+                                title = "Casual Leave",
+                                entitled = balance.casualLeave.entitledDays,
+                                used = balance.casualLeave.usedDays,
+                                remaining = balance.casualLeave.remainingDays,
+                                unit = "days"
+                            )
+
+                            // Sick Leave
+
+                            LeaveBalanceRow(
+                                title = "Sick Leave",
+                                entitled = balance.sickLeave.entitledDays,
+                                used = balance.sickLeave.usedDays,
+                                remaining = balance.sickLeave.remainingDays,
+                                unit = "days"
+                            )
+
+                            // Short Leave
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 2.dp
+                                )
+                            ) {
+
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+
+                                    Text(
+                                        text = "Short Leave",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+
+                                    if (balance.shortLeave.configured) {
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+
+                                            Column {
+                                                Text(
+                                                    text = "Remaining",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = "${balance.shortLeave.remainingHours ?: 0.0} hrs",
+                                                    fontSize = 20.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+
+                                            Column(
+                                                horizontalAlignment = Alignment.End
+                                            ) {
+                                                Text(
+                                                    text = "Used",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = "${balance.shortLeave.usedHours} hrs",
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+
+                                    } else {
+
+                                        Text(
+                                            text = "Used: ${balance.shortLeave.usedHours} hours",
+                                            fontSize = 14.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+
+                                        Text(
+                                            text = "Allowance not configured",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Unpaid Leave
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 2.dp
+                                )
+                            ) {
+
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+
+                                    Text(
+                                        text = "Unpaid Leave",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+
+                                    Text(
+                                        text = "${balance.unpaidLeave.usedDays} days",
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    Text(
+                                        text = "Approved unpaid leave used",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                        } else {
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+
+                                Text(
+                                    text = "Leave balance is not available. Please refresh.",
+                                    modifier = Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+
+
+
+
+
+
+            /*
+             * ====================================================
+             * APPLY FOR LEAVE - FORM CARD
+             * ====================================================
+             */
+
+            item {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = 3.dp
+                    )
+                ) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement =
+                            androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                    ) {
+
+                        // FORM HEADER
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp)
+                        ) {
+
+                            Text(
+                                text = "NEW LEAVE REQUEST",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            Text(
+                                text = "Apply for Leave",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                text = "Complete the details below to submit your leave application.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // LEAVE TYPE
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                        ) {
+
+                            Text(
+                                text = "Leave Type",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            Box(modifier = Modifier.fillMaxWidth()) {
+
+                                OutlinedButton(
+                                    onClick = {
+                                        leaveTypeExpanded = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 14.dp,
+                                        vertical = 14.dp
+                                    )
+                                ) {
+
+                                    Text(
+                                        text = selectedLeaveType,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Text("⌄")
+                                }
+
+                                androidx.compose.material3.DropdownMenu(
+                                    expanded = leaveTypeExpanded,
+                                    onDismissRequest = {
+                                        leaveTypeExpanded = false
+                                    }
+                                ) {
+
+                                    listOf(
+                                        "Sick Leave",
+                                        "Short Leave",
+                                        "Unpaid Leave",
+                                        "Annual Leave",
+                                        "Casual Leave"
+                                    ).forEach { leaveType ->
+
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = {
+                                                Text(leaveType)
+                                            },
+                                            onClick = {
+                                                selectedLeaveType = leaveType
+                                                leaveTypeExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // START DATE
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                        ) {
+
+                            Text(
+                                text = "Start Date",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            OutlinedButton(
                                 onClick = {
 
-                                    selectedFileUri =
-                                        null
+                                    val calendar = Calendar.getInstance()
 
-                                    selectedFileName =
-                                        null
-                                }
+                                    val year = calendar.get(Calendar.YEAR)
+                                    val month = calendar.get(Calendar.MONTH)
+                                    val day = calendar.get(Calendar.DAY_OF_MONTH)
+
+                                    val datePicker = DatePickerDialog(
+                                        context,
+                                        { _, selectedYear, selectedMonth, selectedDay ->
+
+                                            val selectedCalendar = Calendar.getInstance()
+
+                                            selectedCalendar.set(
+                                                selectedYear,
+                                                selectedMonth,
+                                                selectedDay
+                                            )
+
+                                            selectedDate = SimpleDateFormat(
+                                                "yyyy-MM-dd",
+                                                Locale.getDefault()
+                                            ).format(selectedCalendar.time)
+
+                                            displayDate = SimpleDateFormat(
+                                                "dd MMMM yyyy",
+                                                Locale.getDefault()
+                                            ).format(selectedCalendar.time)
+
+                                            // Reset end date when start date changes
+                                            selectedEndDate = selectedDate
+                                            displayEndDate = displayDate
+                                        },
+                                        year,
+                                        month,
+                                        day
+                                    )
+
+                                    val today = Calendar.getInstance().apply {
+                                        set(Calendar.HOUR_OF_DAY, 0)
+                                        set(Calendar.MINUTE, 0)
+                                        set(Calendar.SECOND, 0)
+                                        set(Calendar.MILLISECOND, 0)
+                                    }
+
+                                    datePicker.datePicker.minDate =
+                                        today.timeInMillis
+
+                                    datePicker.show()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 14.dp,
+                                    vertical = 14.dp
+                                )
                             ) {
 
                                 Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = null
+                                )
 
-                                    imageVector =
-                                        Icons.Default.Close,
+                                Spacer(modifier = Modifier.size(10.dp))
 
-                                    contentDescription =
-                                        "Remove attachment"
+                                Text(
+                                    text = displayDate,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // END DATE
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                        ) {
+
+                            Text(
+                                text = "End Date",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            OutlinedButton(
+                                onClick = {
+
+                                    val dateFormat = SimpleDateFormat(
+                                        "yyyy-MM-dd",
+                                        Locale.getDefault()
+                                    )
+
+                                    val initialCalendar = Calendar.getInstance()
+
+                                    dateFormat.parse(selectedEndDate)?.let {
+                                        initialCalendar.time = it
+                                    }
+
+                                    val datePicker = DatePickerDialog(
+                                        context,
+                                        { _, selectedYear, selectedMonth, selectedDay ->
+
+                                            val selectedCalendar = Calendar.getInstance()
+
+                                            selectedCalendar.set(
+                                                selectedYear,
+                                                selectedMonth,
+                                                selectedDay
+                                            )
+
+                                            selectedEndDate = dateFormat.format(
+                                                selectedCalendar.time
+                                            )
+
+                                            displayEndDate = SimpleDateFormat(
+                                                "dd MMMM yyyy",
+                                                Locale.getDefault()
+                                            ).format(selectedCalendar.time)
+                                        },
+                                        initialCalendar.get(Calendar.YEAR),
+                                        initialCalendar.get(Calendar.MONTH),
+                                        initialCalendar.get(Calendar.DAY_OF_MONTH)
+                                    )
+
+                                    val startCalendar = Calendar.getInstance()
+
+                                    dateFormat.parse(selectedDate)?.let {
+                                        startCalendar.time = it
+                                    }
+
+                                    startCalendar.set(Calendar.HOUR_OF_DAY, 0)
+                                    startCalendar.set(Calendar.MINUTE, 0)
+                                    startCalendar.set(Calendar.SECOND, 0)
+                                    startCalendar.set(Calendar.MILLISECOND, 0)
+
+                                    datePicker.datePicker.minDate =
+                                        startCalendar.timeInMillis
+
+                                    datePicker.show()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 14.dp,
+                                    vertical = 14.dp
+                                )
+                            ) {
+
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = null
+                                )
+
+                                Spacer(modifier = Modifier.size(10.dp))
+
+                                Text(
+                                    text = displayEndDate,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // SHORT LEAVE HOURS
+
+                        if (selectedLeaveType == "Short Leave") {
+
+                            Column(
+                                verticalArrangement =
+                                    androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                            ) {
+
+                                Text(
+                                    text = "Short Leave Hours",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                OutlinedTextField(
+                                    value = shortLeaveHours,
+                                    onValueChange = { value ->
+
+                                        if (
+                                            value.isEmpty() ||
+                                            value.matches(Regex("^\\d*\\.?\\d*$"))
+                                        ) {
+                                            shortLeaveHours = value
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = {
+                                        Text("Enter hours")
+                                    },
+                                    placeholder = {
+                                        Text("Example: 2")
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    keyboardOptions =
+                                        androidx.compose.foundation.text.KeyboardOptions(
+                                            keyboardType =
+                                                androidx.compose.ui.text.input.KeyboardType.Decimal
+                                        )
+                                )
+                            }
+                        }
+
+                        // REASON
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                        ) {
+
+                            Text(
+                                text = "Reason for Leave",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            OutlinedTextField(
+                                value = reason,
+                                onValueChange = {
+                                    reason = it
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 4,
+                                maxLines = 6,
+                                placeholder = {
+                                    Text("Explain why you need leave...")
+                                },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+
+                        // ATTACHMENT
+
+                        Column(
+                            verticalArrangement =
+                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                        ) {
+
+                            Text(
+                                text = "Supporting Attachment",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            Text(
+                                text = "Optional. You can attach a PDF or image.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            OutlinedButton(
+                                onClick = {
+                                    filePickerLauncher.launch("*/*")
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+
+                                Icon(
+                                    imageVector = Icons.Default.AttachFile,
+                                    contentDescription = "Attach file"
+                                )
+
+                                Spacer(modifier = Modifier.size(8.dp))
+
+                                Text("Choose File")
+                            }
+
+                            selectedFileName?.let { fileName ->
+
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor =
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                    )
+                                ) {
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+
+                                        Icon(
+                                            imageVector = Icons.Default.AttachFile,
+                                            contentDescription = null
+                                        )
+
+                                        Spacer(modifier = Modifier.size(8.dp))
+
+                                        Text(
+                                            text = fileName,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+
+                                        IconButton(
+                                            onClick = {
+                                                selectedFileUri = null
+                                                selectedFileName = null
+                                            }
+                                        ) {
+
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Remove attachment"
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        // SUBMIT BUTTON
+
+                        Button(
+                            onClick = {
+
+                                viewModel.submitLeave(
+                                    context = context,
+                                    leaveDate = selectedDate,
+                                    endDate = selectedEndDate,
+                                    leaveType = selectedLeaveType,
+                                    shortLeaveHours = shortLeaveHours,
+                                    reason = reason,
+                                    fileUri = selectedFileUri
+                                )
+
+                                // Preserve existing form-clearing behaviour
+                                reason = ""
+                                selectedFileUri = null
+                                selectedFileName = null
+                            },
+                            enabled = reason.trim().isNotEmpty() && !isSubmitting,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+
+                            if (isSubmitting) {
+
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+
+                            } else {
+
+                                Text(
+                                    text = "Submit Leave Application",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
                                 )
                             }
                         }
@@ -892,85 +1252,6 @@ fun LeaveScreen(
                 }
             }
 
-
-            /*
-             * ====================================================
-             * SUBMIT
-             * ====================================================
-             */
-
-            item {
-
-                Button(
-
-                    onClick = {
-
-                        viewModel.submitLeave(
-
-                            context = context,
-
-                            leaveDate =
-                                selectedDate,
-
-                            reason =
-                                reason,
-
-                            fileUri =
-                                selectedFileUri
-                        )
-
-                        /*
-                         * Clear form.
-                         */
-
-                        reason = ""
-
-                        selectedFileUri = null
-
-                        selectedFileName = null
-                    },
-
-                    enabled =
-                        reason
-                            .trim()
-                            .isNotEmpty() &&
-                                !isSubmitting,
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    shape =
-                        RoundedCornerShape(12.dp),
-
-                    contentPadding =
-                        PaddingValues(
-                            vertical = 14.dp
-                        )
-                ) {
-
-                    if (isSubmitting) {
-
-                        CircularProgressIndicator(
-
-                            modifier =
-                                Modifier.size(20.dp),
-
-                            strokeWidth = 2.dp
-                        )
-
-                    } else {
-
-                        Text(
-
-                            text =
-                                "Submit Application",
-
-                            fontWeight =
-                                FontWeight.Bold
-                        )
-                    }
-                }
-            }
 
 
             /*
@@ -1191,6 +1472,140 @@ fun LeaveScreen(
         }
     }
 }
+
+
+@Composable
+private fun LeaveBalanceRow(
+    title: String,
+    entitled: Int?,
+    used: Int,
+    remaining: Int?,
+    unit: String
+) {
+    val configured =
+        entitled != null && remaining != null
+
+    val progress =
+        if (configured && entitled!! > 0) {
+            (used.toFloat() / entitled.toFloat())
+                .coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor =
+                MaterialTheme.colorScheme.surfaceVariant.copy(
+                    alpha = 0.45f
+                )
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 0.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (configured) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "Available",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "$remaining $unit",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "Used",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "$used $unit",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "Entitled",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "$entitled $unit",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(10.dp)
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(7.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                RoundedCornerShape(10.dp)
+                            )
+                    )
+                }
+
+            } else {
+
+                Text(
+                    text = "Used: $used $unit",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = "Leave allowance not configured",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+
 
 
 /*

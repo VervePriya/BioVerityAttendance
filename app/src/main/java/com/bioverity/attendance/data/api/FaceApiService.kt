@@ -17,6 +17,7 @@ import com.bioverity.attendance.data.model.ForgotPasswordRequest
 import com.bioverity.attendance.data.model.ForgotPasswordResponse
 import com.bioverity.attendance.data.model.ResetPasswordRequest
 import com.bioverity.attendance.data.model.ResetPasswordResponse
+import com.bioverity.attendance.data.model.LeaveBalanceResponse
 
 import okhttp3.MultipartBody
 import retrofit2.http.Header
@@ -112,6 +113,11 @@ interface FaceApiService {
         @Part file: MultipartBody.Part,
         @Part("person_id") personId: okhttp3.RequestBody
     ): LeaveAttachmentUploadResponse
+
+    @GET("leave/balance/{person_id}")
+    suspend fun getLeaveBalance(
+        @Path("person_id") personId: String
+    ): LeaveBalanceResponse
 
     @POST("leave")
     suspend fun submitLeave(
