@@ -1,3 +1,4 @@
+
 package com.bioverity.attendance.ui.screens
 
 import androidx.compose.foundation.background
@@ -27,43 +28,57 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import com.bioverity.attendance.viewmodel.NotificationViewModel
 
-private val Navy = Color(0xFF173B63)
-private val NavyDark = Color(0xFF102F50)
+// ============================================================
+// PROFESSIONAL BLUE COLOUR PALETTE
+// ============================================================
 
-private val Background = Color(0xFFF6F8FB)
-private val Surface = Color.White
+private val Navy = Color(0xFF102A43)
+private val NavyDark = Color(0xFF0B1F33)
 
-private val TextPrimary = Color(0xFF172033)
-private val TextSecondary = Color(0xFF6B7280)
-private val DividerColor = Color(0xFFE5E7EB)
+private val PrimaryBlue = Color(0xFF1976D2)
+private val SecondaryBlue = Color(0xFF2196F3)
+private val LightBlue = Color(0xFFEAF4FC)
+private val BlueTint = Color(0xFFD6E9FA)
 
-private val UnreadBackground = Color(0xFFF0F6FD)
-private val UnreadBadgeBackground = Color(0xFFE3EEF9)
+private val Background = Color(0xFFF4F8FC)
+private val SurfaceColor = Color.White
+
+private val TextPrimary = Color(0xFF183B56)
+private val TextSecondary = Color(0xFF627D98)
+
+private val DividerColor = Color(0xFFE3EDF5)
+
+// Notification colours
 
 private val SuccessColor = Color(0xFF198754)
 private val SuccessBackground = Color(0xFFEAF7F0)
@@ -71,15 +86,27 @@ private val SuccessBackground = Color(0xFFEAF7F0)
 private val WarningColor = Color(0xFFB7791F)
 private val WarningBackground = Color(0xFFFFF7E6)
 
-private val LocationColor = Color(0xFF7C3AED)
-private val LocationBackground = Color(0xFFF3EEFF)
+private val LocationColor = Color(0xFF6750A4)
+private val LocationBackground = Color(0xFFF1EDFA)
 
-private val SystemColor = Color(0xFF2563EB)
-private val SystemBackground = Color(0xFFEDF4FF)
+private val SystemColor = Color(0xFF1976D2)
+private val SystemBackground = Color(0xFFEAF4FC)
 
-private val ErrorColor = Color(0xFFDC2626)
+private val ErrorColor = Color(0xFFD32F2F)
 private val ErrorBackground = Color(0xFFFFEEEE)
 
+
+// ============================================================
+// DELETE BUTTON COLOURS
+// ============================================================
+
+private val DeleteColor = Color(0xFFD32F2F)
+private val DeleteBackground = Color(0xFFFFEEEE)
+
+
+// ============================================================
+// NOTIFICATION MODEL
+// ============================================================
 
 data class AppNotification(
     val id: String,
@@ -90,7 +117,6 @@ data class AppNotification(
     val isRead: Boolean
 )
 
-
 enum class NotificationType {
 
     ATTENDANCE_SUCCESS,
@@ -100,24 +126,41 @@ enum class NotificationType {
     CHECK_OUT_REMINDER,
 
     LOCATION_VERIFICATION_FAILED,
+
     SYSTEM_NOTIFICATION
 }
+
+
+// ============================================================
+// SRI LANKAN TIME FORMAT
+// ============================================================
+
 private fun formatSriLankanTime(time: String): String {
+
     return try {
+
         val instant = java.time.Instant.parse(time)
 
         java.time.format.DateTimeFormatter
             .ofPattern("hh.mma", java.util.Locale.ENGLISH)
-            .withZone(java.time.ZoneId.of("Asia/Colombo"))
+            .withZone(
+                java.time.ZoneId.of("Asia/Colombo")
+            )
             .format(instant)
             .lowercase()
+
     } catch (e: Exception) {
+
         time
     }
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+// ============================================================
+// NOTIFICATIONS SCREEN
+// ============================================================
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     personId: String,
@@ -134,22 +177,17 @@ fun NotificationsScreen(
     val error by
     viewModel.error.collectAsState()
 
-    val unreadCount =
-        notifications.count {
-            !it.isRead
-        }
-
+    val unreadCount = notifications.count {
+        !it.isRead
+    }
 
     LaunchedEffect(personId) {
 
         if (personId.isNotBlank()) {
 
-            viewModel.loadNotifications(
-                personId
-            )
+            viewModel.loadNotifications(personId)
         }
     }
-
 
     Scaffold(
 
@@ -165,29 +203,27 @@ fun NotificationsScreen(
 
                         Text(
                             text = "Notifications",
-
                             fontSize = 20.sp,
-
-                            fontWeight =
-                                FontWeight.Bold,
-
+                            fontWeight = FontWeight.Bold,
                             color = NavyDark
                         )
 
-                        if (unreadCount > 0) {
+                        Text(
+                            text = when {
 
-                            Text(
-                                text =
-                                    "$unreadCount unread",
+                                unreadCount > 0 ->
+                                    "$unreadCount unread notifications"
 
-                                fontSize = 12.sp,
+                                notifications.isNotEmpty() ->
+                                    "You're all caught up"
 
-                                fontWeight =
-                                    FontWeight.Medium,
-
-                                color = TextSecondary
-                            )
-                        }
+                                else ->
+                                    "Stay updated"
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextSecondary
+                        )
                     }
                 },
 
@@ -200,11 +236,8 @@ fun NotificationsScreen(
                         Icon(
                             imageVector =
                                 Icons.AutoMirrored.Filled.ArrowBack,
-
-                            contentDescription =
-                                "Back",
-
-                            tint = Navy
+                            contentDescription = "Back",
+                            tint = PrimaryBlue
                         )
                     }
                 },
@@ -215,135 +248,98 @@ fun NotificationsScreen(
 
                         Text(
                             text = "Mark all read",
-
                             fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrimaryBlue,
+                            modifier = Modifier
+                                .clip(
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
 
-                            fontWeight =
-                                FontWeight.SemiBold,
-
-                            color = Navy,
-
-                            modifier =
-                                Modifier
-                                    .clip(
-                                        RoundedCornerShape(
-                                            8.dp
-                                        )
+                                    viewModel.markAllAsRead(
+                                        personId
                                     )
-                                    .clickable {
-
-                                        viewModel.markAllAsRead(
-                                            personId
-                                        )
-                                    }
-                                    .padding(
-                                        horizontal = 10.dp,
-                                        vertical = 8.dp
-                                    )
+                                }
+                                .padding(
+                                    horizontal = 12.dp,
+                                    vertical = 10.dp
+                                )
                         )
                     }
                 },
 
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor =
-                            Background
-                    )
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White
+                )
             )
         }
 
     ) { paddingValues ->
-
 
         when {
 
             isLoading -> {
 
                 NotificationLoadingState(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(
-                                paddingValues
-                            )
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
                 )
             }
 
-
-            error != null &&
-                    notifications.isEmpty() -> {
+            error != null && notifications.isEmpty() -> {
 
                 NotificationErrorState(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(
-                                paddingValues
-                            ),
-
-                    message =
-                        error
-                            ?: "Unable to load notifications"
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    message = error
+                        ?: "Unable to load notifications"
                 )
             }
-
 
             notifications.isEmpty() -> {
 
                 EmptyNotifications(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(
-                                paddingValues
-                            )
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
                 )
             }
-
 
             else -> {
 
                 LazyColumn(
 
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(
-                                paddingValues
-                            ),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
 
-                    contentPadding =
-                        PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 14.dp,
-                            bottom = 28.dp
-                        ),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 18.dp,
+                        bottom = 30.dp
+                    ),
 
                     verticalArrangement =
-                        Arrangement.spacedBy(10.dp)
+                        Arrangement.spacedBy(12.dp)
+
                 ) {
 
                     items(
-
                         items = notifications,
-
-                        key = {
-                            it.id
-                        }
-
+                        key = { it.id }
                     ) { notification ->
 
                         NotificationCard(
 
-                            notification =
-                                notification,
+                            notification = notification,
 
                             onClick = {
 
-                                if (
-                                    !notification.isRead
-                                ) {
+                                if (!notification.isRead) {
 
                                     viewModel.markAsRead(
                                         notification.id,
@@ -367,6 +363,10 @@ fun NotificationsScreen(
 }
 
 
+// ============================================================
+// NOTIFICATION CARD
+// ============================================================
+
 @Composable
 private fun NotificationCard(
     notification: AppNotification,
@@ -374,82 +374,73 @@ private fun NotificationCard(
     onDelete: () -> Unit
 ) {
 
-    val style =
-        notificationStyle(
-            notification.type
-        )
+    val style = notificationStyle(
+        notification.type
+    )
 
-    val cardColor =
-        if (notification.isRead) {
-            Surface
-        } else {
-            UnreadBackground
-        }
+    var showDeleteDialog by remember {
+        mutableStateOf(false)
+    }
 
+    val cardColor = if (notification.isRead) {
+        SurfaceColor
+    } else {
+        Color(0xFFF1F7FE)
+    }
 
     Card(
 
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable {
-                    onClick()
-                },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                onClick()
+            },
 
-        shape =
-            RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
 
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    cardColor
-            ),
+        colors = CardDefaults.cardColors(
+            containerColor = cardColor
+        ),
 
-        elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = 0.dp
-            )
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (notification.isRead) 1.dp else 2.dp
+        )
+
     ) {
 
         Row(
 
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(15.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(15.dp),
 
-            verticalAlignment =
-                Alignment.Top
+            verticalAlignment = Alignment.Top
+
         ) {
+
+            // NOTIFICATION ICON
 
             NotificationIcon(
                 style = style
             )
 
-
             Spacer(
-                modifier =
-                    Modifier.width(12.dp)
+                modifier = Modifier.width(13.dp)
             )
 
-
             Column(
-                modifier =
-                    Modifier.weight(1f)
+                modifier = Modifier.weight(1f)
             ) {
 
+                // TITLE AND DELETE ACTION
+
                 Row(
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.Top
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
                 ) {
 
                     Column(
-                        modifier =
-                            Modifier.weight(1f)
+                        modifier = Modifier.weight(1f)
                     ) {
 
                         Row(
@@ -458,187 +449,232 @@ private fun NotificationCard(
                         ) {
 
                             Text(
-                                text =
-                                    notification.title,
-
+                                text = notification.title,
                                 fontSize = 15.sp,
-
-                                fontWeight =
-                                    FontWeight.SemiBold,
-
-                                color =
-                                    TextPrimary
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
 
-                            if (
-                                !notification.isRead
-                            ) {
+                            if (!notification.isRead) {
 
                                 Spacer(
-                                    modifier =
-                                        Modifier.width(7.dp)
+                                    modifier = Modifier.width(7.dp)
                                 )
 
                                 Box(
-
-                                    modifier =
-                                        Modifier
-                                            .size(7.dp)
-                                            .clip(
-                                                CircleShape
-                                            )
-                                            .background(
-                                                Navy
-                                            )
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(PrimaryBlue)
                                 )
                             }
                         }
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(5.dp)
-                        )
-
-
-                        Text(
-                            text =
-                                notification.message,
-
-                            fontSize = 13.sp,
-
-                            lineHeight = 19.sp,
-
-                            color =
-                                TextSecondary
-                        )
                     }
 
+                    Spacer(
+                        modifier = Modifier.width(8.dp)
+                    )
+
+                    // IMPROVED DELETE BUTTON
 
                     IconButton(
 
-                        onClick =
-                            onDelete,
+                        onClick = {
+                            showDeleteDialog = true
+                        },
 
-                        modifier =
-                            Modifier.size(32.dp)
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(
+                                RoundedCornerShape(12.dp)
+                            )
+                            .background(DeleteBackground)
+
                     ) {
 
                         Icon(
-
                             imageVector =
                                 Icons.Default.DeleteOutline,
 
                             contentDescription =
                                 "Delete notification",
 
-                            modifier =
-                                Modifier.size(19.dp),
+                            modifier = Modifier.size(21.dp),
 
-                            tint =
-                                Color(0xFF9CA3AF)
+                            tint = DeleteColor
                         )
                     }
                 }
 
-
                 Spacer(
-                    modifier =
-                        Modifier.height(10.dp)
+                    modifier = Modifier.height(5.dp)
                 )
 
+                // MESSAGE
+
+                Text(
+                    text = notification.message,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = TextSecondary
+                )
+
+                Spacer(
+                    modifier = Modifier.height(12.dp)
+                )
+
+                // TYPE BADGE AND TIME
 
                 Row(
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
 
                     Box(
-
-                        modifier =
-                            Modifier
-                                .clip(
-                                    RoundedCornerShape(
-                                        6.dp
-                                    )
-                                )
-                                .background(
-                                    style.badgeBackground
-                                )
-                                .padding(
-                                    horizontal = 7.dp,
-                                    vertical = 4.dp
-                                )
+                        modifier = Modifier
+                            .clip(
+                                RoundedCornerShape(7.dp)
+                            )
+                            .background(style.badgeBackground)
+                            .padding(
+                                horizontal = 9.dp,
+                                vertical = 5.dp
+                            )
                     ) {
 
                         Text(
-
-                            text =
-                                style.label,
-
+                            text = style.label,
                             fontSize = 10.sp,
-
-                            fontWeight =
-                                FontWeight.SemiBold,
-
-                            color =
-                                style.iconColor
+                            fontWeight = FontWeight.Bold,
+                            color = style.iconColor
                         )
                     }
 
-
                     Spacer(
-                        modifier =
-                            Modifier.width(8.dp)
+                        modifier = Modifier.width(9.dp)
                     )
-
 
                     Icon(
-
-                        imageVector =
-                            Icons.Default.Schedule,
-
-                        contentDescription =
-                            null,
-
-                        modifier =
-                            Modifier.size(13.dp),
-
-                        tint =
-                            TextSecondary
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = TextSecondary
                     )
-
 
                     Spacer(
-                        modifier =
-                            Modifier.width(4.dp)
+                        modifier = Modifier.width(5.dp)
                     )
 
-
                     Text(
-
-                        text =formatSriLankanTime
-                            (notification.time),
-
+                        text = formatSriLankanTime(
+                            notification.time
+                        ),
                         fontSize = 11.sp,
-
-                        color =
-                            TextSecondary
+                        fontWeight = FontWeight.Medium,
+                        color = TextSecondary
                     )
                 }
             }
         }
     }
+
+    // DELETE CONFIRMATION DIALOG
+
+    if (showDeleteDialog) {
+
+        AlertDialog(
+
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+
+            icon = {
+
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(DeleteBackground),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Icon(
+                        imageVector =
+                            Icons.Default.DeleteOutline,
+                        contentDescription = null,
+                        tint = DeleteColor,
+                        modifier = Modifier.size(27.dp)
+                    )
+                }
+            },
+
+            title = {
+
+                Text(
+                    text = "Delete Notification",
+                    color = Navy,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+
+            text = {
+
+                Text(
+                    text = "Are you sure you want to delete this notification? This action cannot be undone.",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    }
+                ) {
+
+                    Text(
+                        text = "Delete",
+                        color = DeleteColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
+
+                    Text(
+                        text = "Cancel",
+                        color = PrimaryBlue,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp)
+        )
+    }
 }
 
 
+// ============================================================
+// NOTIFICATION STYLE
+// ============================================================
+
 private data class NotificationStyle(
 
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
 
     val iconColor: Color,
 
@@ -650,6 +686,10 @@ private data class NotificationStyle(
 )
 
 
+// ============================================================
+// NOTIFICATION TYPE STYLES
+// ============================================================
+
 private fun notificationStyle(
     type: NotificationType
 ): NotificationStyle {
@@ -660,108 +700,83 @@ private fun notificationStyle(
 
             NotificationStyle(
 
-                icon =
-                    Icons.Default.CheckCircle,
+                icon = Icons.Default.CheckCircle,
 
-                iconColor =
-                    SuccessColor,
+                iconColor = SuccessColor,
 
-                iconBackground =
-                    SuccessBackground,
+                iconBackground = SuccessBackground,
 
-                badgeBackground =
-                    SuccessBackground,
+                badgeBackground = SuccessBackground,
 
-                label =
-                    "Attendance"
+                label = "Attendance"
             )
-
 
         NotificationType.CHECK_IN_REMINDER ->
 
             NotificationStyle(
 
-                icon =
-                    Icons.Default.NotificationsNone,
+                icon = Icons.Default.NotificationsNone,
 
-                iconColor =
-                    WarningColor,
+                iconColor = WarningColor,
 
-                iconBackground =
-                    WarningBackground,
+                iconBackground = WarningBackground,
 
-                badgeBackground =
-                    WarningBackground,
+                badgeBackground = WarningBackground,
 
-                label =
-                    "Reminder"
+                label = "Reminder"
             )
-
 
         NotificationType.CHECK_OUT_REMINDER ->
 
             NotificationStyle(
 
-                icon =
-                    Icons.Default.Schedule,
+                icon = Icons.Default.Schedule,
 
-                iconColor =
-                    WarningColor,
+                iconColor = WarningColor,
 
-                iconBackground =
-                    WarningBackground,
+                iconBackground = WarningBackground,
 
-                badgeBackground =
-                    WarningBackground,
+                badgeBackground = WarningBackground,
 
-                label =
-                    "Reminder"
+                label = "Reminder"
             )
-
 
         NotificationType.LOCATION_VERIFICATION_FAILED ->
 
             NotificationStyle(
 
-                icon =
-                    Icons.Default.LocationOn,
+                icon = Icons.Default.LocationOn,
 
-                iconColor =
-                    LocationColor,
+                iconColor = LocationColor,
 
-                iconBackground =
-                    LocationBackground,
+                iconBackground = LocationBackground,
 
-                badgeBackground =
-                    LocationBackground,
+                badgeBackground = LocationBackground,
 
-                label =
-                    "Location"
+                label = "Location"
             )
-
 
         NotificationType.SYSTEM_NOTIFICATION ->
 
             NotificationStyle(
 
-                icon =
-                    Icons.Default.SystemUpdate,
+                icon = Icons.Default.SystemUpdate,
 
-                iconColor =
-                    SystemColor,
+                iconColor = SystemColor,
 
-                iconBackground =
-                    SystemBackground,
+                iconBackground = SystemBackground,
 
-                badgeBackground =
-                    SystemBackground,
+                badgeBackground = SystemBackground,
 
-                label =
-                    "System"
+                label = "System"
             )
     }
 }
 
+
+// ============================================================
+// NOTIFICATION ICON
+// ============================================================
 
 @Composable
 private fun NotificationIcon(
@@ -770,35 +785,30 @@ private fun NotificationIcon(
 
     Box(
 
-        modifier =
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(
-                    style.iconBackground
-                ),
+        modifier = Modifier
+            .size(46.dp)
+            .clip(
+                RoundedCornerShape(15.dp)
+            )
+            .background(style.iconBackground),
 
-        contentAlignment =
-            Alignment.Center
+        contentAlignment = Alignment.Center
+
     ) {
 
         Icon(
-
-            imageVector =
-                style.icon,
-
-            contentDescription =
-                null,
-
-            modifier =
-                Modifier.size(22.dp),
-
-            tint =
-                style.iconColor
+            imageVector = style.icon,
+            contentDescription = null,
+            modifier = Modifier.size(23.dp),
+            tint = style.iconColor
         )
     }
 }
 
+
+// ============================================================
+// LOADING STATE
+// ============================================================
 
 @Composable
 private fun NotificationLoadingState(
@@ -807,43 +817,37 @@ private fun NotificationLoadingState(
 
     Column(
 
-        modifier =
-            modifier.padding(32.dp),
+        modifier = modifier.padding(32.dp),
 
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
 
-        verticalArrangement =
-            Arrangement.Center
+        verticalArrangement = Arrangement.Center
+
     ) {
 
         CircularProgressIndicator(
-            modifier =
-                Modifier.size(34.dp),
-
+            modifier = Modifier.size(36.dp),
             strokeWidth = 3.dp,
-
-            color = Navy
+            color = PrimaryBlue
         )
 
         Spacer(
-            modifier =
-                Modifier.height(16.dp)
+            modifier = Modifier.height(17.dp)
         )
 
         Text(
-
-            text =
-                "Loading notifications...",
-
+            text = "Loading notifications...",
             fontSize = 14.sp,
-
-            color =
-                TextSecondary
+            fontWeight = FontWeight.Medium,
+            color = TextSecondary
         )
     }
 }
 
+
+// ============================================================
+// EMPTY NOTIFICATIONS STATE
+// ============================================================
 
 @Composable
 private fun EmptyNotifications(
@@ -852,87 +856,61 @@ private fun EmptyNotifications(
 
     Column(
 
-        modifier =
-            modifier.padding(32.dp),
+        modifier = modifier.padding(32.dp),
 
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
 
-        verticalArrangement =
-            Arrangement.Center
+        verticalArrangement = Arrangement.Center
+
     ) {
 
         Box(
 
-            modifier =
-                Modifier
-                    .size(76.dp)
-                    .clip(CircleShape)
-                    .background(
-                        UnreadBackground
-                    ),
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(LightBlue),
 
-            contentAlignment =
-                Alignment.Center
+            contentAlignment = Alignment.Center
+
         ) {
 
             Icon(
-
                 imageVector =
                     Icons.Default.NotificationsNone,
-
-                contentDescription =
-                    null,
-
-                modifier =
-                    Modifier.size(38.dp),
-
-                tint =
-                    Navy
+                contentDescription = null,
+                modifier = Modifier.size(42.dp),
+                tint = PrimaryBlue
             )
         }
 
-
         Spacer(
-            modifier =
-                Modifier.height(20.dp)
+            modifier = Modifier.height(22.dp)
         )
 
-
         Text(
-
-            text =
-                "You're all caught up",
-
+            text = "You're all caught up",
             fontSize = 19.sp,
-
-            fontWeight =
-                FontWeight.Bold,
-
-            color =
-                TextPrimary
+            fontWeight = FontWeight.Bold,
+            color = Navy
         )
-
 
         Spacer(
-            modifier =
-                Modifier.height(7.dp)
+            modifier = Modifier.height(8.dp)
         )
 
-
         Text(
-
-            text =
-                "You don't have any new notifications.",
-
+            text = "You don't have any new notifications.",
             fontSize = 14.sp,
-
-            color =
-                TextSecondary
+            color = TextSecondary
         )
     }
 }
 
+
+// ============================================================
+// ERROR STATE
+// ============================================================
 
 @Composable
 private fun NotificationErrorState(
@@ -942,83 +920,52 @@ private fun NotificationErrorState(
 
     Column(
 
-        modifier =
-            modifier.padding(32.dp),
+        modifier = modifier.padding(32.dp),
 
-        horizontalAlignment =
-            Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
 
-        verticalArrangement =
-            Arrangement.Center
+        verticalArrangement = Arrangement.Center
+
     ) {
 
         Box(
 
-            modifier =
-                Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(
-                        ErrorBackground
-                    ),
+            modifier = Modifier
+                .size(80.dp)
+                .clip(CircleShape)
+                .background(ErrorBackground),
 
-            contentAlignment =
-                Alignment.Center
+            contentAlignment = Alignment.Center
+
         ) {
 
             Icon(
-
-                imageVector =
-                    Icons.Default.ErrorOutline,
-
-                contentDescription =
-                    null,
-
-                modifier =
-                    Modifier.size(36.dp),
-
-                tint =
-                    ErrorColor
+                imageVector = Icons.Default.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = ErrorColor
             )
         }
 
-
         Spacer(
-            modifier =
-                Modifier.height(18.dp)
+            modifier = Modifier.height(20.dp)
         )
 
-
         Text(
-
-            text =
-                "Unable to load notifications",
-
+            text = "Unable to load notifications",
             fontSize = 18.sp,
-
-            fontWeight =
-                FontWeight.Bold,
-
-            color =
-                TextPrimary
+            fontWeight = FontWeight.Bold,
+            color = Navy
         )
-
 
         Spacer(
-            modifier =
-                Modifier.height(7.dp)
+            modifier = Modifier.height(8.dp)
         )
 
-
         Text(
-
-            text =
-                message,
-
+            text = message,
             fontSize = 13.sp,
-
-            color =
-                TextSecondary
+            color = TextSecondary
         )
     }
 }

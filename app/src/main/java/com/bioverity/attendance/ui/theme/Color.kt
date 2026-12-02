@@ -11,7 +11,10 @@ val TealLight = Color(0xFFE6F7F7)
 
 val Background = Color(0xFFF6F8FB)
 val CardWhite = Color(0xFFFFFFFF)
+
 val PrimaryBlue = Color(0xFF2196F3)
+val PrimaryBlueDark = Color(0xFF1565C0)
+val PrimaryBlueLight = Color(0xFF1976D2)
 
 // =====================================================
 // ATTENDANCE GRADIENT PALETTE

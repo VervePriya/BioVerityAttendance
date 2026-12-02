@@ -1,4 +1,3 @@
-
 package com.bioverity.attendance.ui.components
 
 import androidx.compose.foundation.background
@@ -15,14 +14,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.bioverity.attendance.data.model.AttendanceRecord
-import com.bioverity.attendance.ui.theme.Navy
-import com.bioverity.attendance.ui.theme.NavyDark
 
-private val HeaderGradient = Brush.horizontalGradient(
+private val PrimaryBlue = Color(0xFF2196F3)
+private val PrimaryBlueDark = Color(0xFF1565C0)
+private val AttendanceHeaderGradient = Brush.horizontalGradient(
     colors = listOf(
-        NavyDark,
-        Navy,
-        Color(0xFF44358C)
+        PrimaryBlueDark,
+        PrimaryBlue,
+        Color(0xFF42A5F5)
     )
 )
 
@@ -36,15 +35,17 @@ fun AttendanceStatusCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 4.dp
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HeaderGradient)
+                .background(AttendanceHeaderGradient)
                 .padding(22.dp)
         ) {
-
             // Attendance Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -54,7 +55,7 @@ fun AttendanceStatusCard(
                 Column {
                     Text(
                         text = "Today's Attendance",
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = Color.White.copy(alpha = 0.82f),
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -71,7 +72,7 @@ fun AttendanceStatusCard(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.15f)),
+                        .background(Color.White.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -117,7 +118,11 @@ fun AttendanceStatusCard(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
-                    contentColor = NavyDark
+                    contentColor = PrimaryBlueDark
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 2.dp
                 )
             ) {
                 Icon(
@@ -144,7 +149,7 @@ private fun AttendanceTime(
     Column {
         Text(
             text = title,
-            color = Color.White.copy(alpha = 0.70f),
+            color = Color.White.copy(alpha = 0.78f),
             style = MaterialTheme.typography.labelSmall
         )
 

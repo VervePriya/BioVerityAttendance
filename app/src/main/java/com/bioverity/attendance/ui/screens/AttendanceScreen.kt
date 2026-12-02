@@ -54,6 +54,9 @@ import com.bioverity.attendance.ui.theme.Background
 import com.bioverity.attendance.ui.theme.CardWhite
 import com.bioverity.attendance.ui.theme.Navy
 import com.bioverity.attendance.ui.theme.NavyDark
+import com.bioverity.attendance.ui.theme.PrimaryBlue
+import com.bioverity.attendance.ui.theme.PrimaryBlueDark
+import com.bioverity.attendance.ui.theme.PrimaryBlueLight
 import com.bioverity.attendance.ui.theme.Success
 import com.bioverity.attendance.ui.theme.SuccessLight
 import com.bioverity.attendance.ui.theme.Teal
@@ -66,9 +69,9 @@ import com.bioverity.attendance.viewmodel.AttendanceViewModel
 
 private val HeaderGradient = Brush.horizontalGradient(
     colors = listOf(
-        AttendanceGradientStart,
-        AttendanceGradientMiddle,
-        AttendanceGradientEnd
+        PrimaryBlue,
+        PrimaryBlueDark,
+        PrimaryBlueLight
     )
 )
 
@@ -656,7 +659,7 @@ private fun FaceAttendanceCard(
                     Text(
                         text =
                             "Use face recognition to check in or check out",
-                        color = TextSecondary,
+                        color = NavyDark,
                         style =
                             MaterialTheme.typography.bodySmall
                     )

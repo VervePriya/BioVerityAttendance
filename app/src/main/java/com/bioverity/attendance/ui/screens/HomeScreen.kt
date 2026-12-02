@@ -1,4 +1,3 @@
-
 package com.bioverity.attendance.ui.screens
 
 import android.Manifest
@@ -49,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -63,9 +61,6 @@ import com.bioverity.attendance.ui.components.BottomNavigationBar
 import com.bioverity.attendance.ui.components.RecentAttendanceItem
 import com.bioverity.attendance.ui.theme.Background
 import com.bioverity.attendance.ui.theme.CardWhite
-import com.bioverity.attendance.ui.theme.Navy
-import com.bioverity.attendance.ui.theme.NavyDark
-import com.bioverity.attendance.ui.theme.Purple
 import com.bioverity.attendance.ui.theme.Success
 import com.bioverity.attendance.ui.theme.SuccessLight
 import com.bioverity.attendance.ui.theme.TextPrimary
@@ -89,11 +84,8 @@ private val DashboardDateFormatter =
 private val DashboardTimeFormatter =
     DateTimeFormatter.ofPattern("hh:mm:ss a")
 
-private val HeaderGradient = listOf(
-    NavyDark,
-    Navy,
-    Color(0xFF44358C)
-)
+// Primary blue used throughout the Home screen
+private val PrimaryBlue = Color(0xFF2196F3)
 
 @Composable
 fun HomeScreen(
@@ -158,164 +150,147 @@ fun HomeScreen(
             ) {
 
                 // -------------------------------------------------
-                // PROFESSIONAL NAVY AND PURPLE HEADER
+                // -------------------------------------------------
+                // ENTERPRISE BIOVERITY HEADER
                 // -------------------------------------------------
 
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(HeaderGradient)
-                        )
+                        .background(CardWhite)
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = 20.dp,
-                                vertical = 22.dp
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
+                        Column {
                             Text(
                                 text = "BIOVERITY",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.sp
+                                color = PrimaryBlue,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.8.sp
                             )
-
-                            IconButton(
-                                onClick = onNotificationsClick
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.NotificationsNone,
-                                    contentDescription = "Notifications",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(25.dp)
-                                )
-                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "ATTENDANCE MANAGEMENT",
+                                color = TextSecondary,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.1.sp
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
+                        IconButton(
+                            onClick = onNotificationsClick,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Background)
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsNone,
+                                contentDescription = "Notifications",
+                                tint = PrimaryBlue,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+                    }
 
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(62.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFEAF1FB))
+                                .padding(3.dp)
+                        ) {
                             EmployeeAvatar(
                                 name = employee.name,
                                 imageUrl = employee.imageUrl,
-                                size = 58
+                                size = 56
                             )
-
-                            Spacer(modifier = Modifier.width(14.dp))
-
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-
-                                Text(
-                                    text = getGreeting(currentDateTime),
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    fontSize = 13.sp
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = employee.name.ifBlank {
-                                        "Employee"
-                                    },
-                                    color = Color.White,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Spacer(modifier = Modifier.height(3.dp))
-
-                                Text(
-                                    text = "Welcome to your dashboard",
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    fontSize = 12.sp
-                                )
-                            }
                         }
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.width(13.dp))
 
-                        // Current date and time inside the header
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
-                            Icon(
-                                imageVector = Icons.Default.CalendarMonth,
-                                contentDescription = "Date",
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = getGreeting(currentDateTime),
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
                             )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = employee.name.ifBlank { "Employee" },
+                                color = TextPrimary,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Welcome to your workspace",
+                                color = TextSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
 
-                            Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = currentDateTime.format(
-                                        DashboardDateFormatter
-                                    ),
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                Spacer(modifier = Modifier.height(3.dp))
-
-                                Text(
-                                    text = "Sri Lanka • Today",
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    fontSize = 11.sp
-                                )
-                            }
-
-                            Column(
-                                horizontalAlignment = Alignment.End
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccessTime,
-                                    contentDescription = "Current time",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = currentDateTime.format(
-                                        DashboardTimeFormatter
-                                    ),
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFF3F6FA))
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = "Date",
+                            tint = PrimaryBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(9.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentDateTime.format(DashboardDateFormatter),
+                                color = TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Sri Lanka • Today",
+                                color = TextSecondary,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "LOCAL TIME",
+                                color = TextSecondary,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.7.sp
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = currentDateTime.format(DashboardTimeFormatter),
+                                color = PrimaryBlue,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
 
-                // -------------------------------------------------
                 // DASHBOARD CONTENT
                 // -------------------------------------------------
 
@@ -464,14 +439,14 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "View All",
-                                color = Purple,
+                                color = PrimaryBlue,
                                 fontWeight = FontWeight.SemiBold
                             )
 
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
-                                tint = Purple,
+                                tint = PrimaryBlue,
                                 modifier = Modifier
                                     .padding(start = 3.dp)
                                     .size(16.dp)
@@ -515,7 +490,7 @@ private fun EmployeeAvatar(
         modifier = Modifier
             .size(size.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.18f)),
+            .background(Color(0xFFEAF1FB)),
         contentAlignment = Alignment.Center
     ) {
 
@@ -541,7 +516,7 @@ private fun EmployeeAvatar(
                     .trim()
                     .take(1)
                     .uppercase(),
-                color = Color.White,
+                color = PrimaryBlue,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -586,12 +561,12 @@ private fun MonthlyAttendanceCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 1.dp
         )
     ) {
 
@@ -618,7 +593,7 @@ private fun MonthlyAttendanceCard(
 
                     Text(
                         text = "${overview.attendanceRate}%",
-                        color = Navy,
+                        color = PrimaryBlue,
                         fontSize = 29.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -628,7 +603,7 @@ private fun MonthlyAttendanceCard(
                     modifier = Modifier
                         .size(48.dp)
                         .background(
-                            color = Color(0xFFF0EEFF),
+                            color = Color(0xFFEAF1FB),
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -636,7 +611,7 @@ private fun MonthlyAttendanceCard(
                     Icon(
                         imageVector = Icons.Default.CalendarMonth,
                         contentDescription = "Monthly attendance",
-                        tint = Purple,
+                        tint = PrimaryBlue,
                         modifier = Modifier.size(25.dp)
                     )
                 }
@@ -678,8 +653,8 @@ private fun MonthlyAttendanceCard(
                     title = "Short Hours",
                     value = overview.shortHours,
                     icon = Icons.Default.AccessTime,
-                    iconColor = Purple,
-                    iconBackground = Color(0xFFF0EEFF)
+                    iconColor = PrimaryBlue,
+                    iconBackground = Color(0xFFEAF1FB)
                 )
 
                 MonthlyAttendanceItem(
@@ -822,15 +797,15 @@ private fun LocationCard(
     when (locationState) {
 
         LocationUiState.NotChecked -> {
-            iconColor = Purple
-            iconBackground = Color(0xFFF0EEFF)
+            iconColor = PrimaryBlue
+            iconBackground = Color(0xFFEAF1FB)
             title = "Location not verified"
             subtitle = "Verify your location before attendance"
             showVerifyButton = true
         }
 
         LocationUiState.Checking -> {
-            iconColor = Purple
+            iconColor = PrimaryBlue
             iconBackground = TealLight
             title = "Checking location"
             subtitle = "Getting your current location..."
@@ -879,12 +854,12 @@ private fun LocationCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 1.dp
         )
     ) {
 
@@ -943,7 +918,7 @@ private fun LocationCard(
                 ) {
                     Text(
                         text = "Verify",
-                        color = Purple,
+                        color = PrimaryBlue,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -964,12 +939,12 @@ private fun LeaveNavigationCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 1.dp
         )
     ) {
 
@@ -984,7 +959,7 @@ private fun LeaveNavigationCard(
                 modifier = Modifier
                     .size(46.dp)
                     .background(
-                        color = Color(0xFFF0EEFF),
+                        color = Color(0xFFEAF1FB),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -992,7 +967,7 @@ private fun LeaveNavigationCard(
                 Icon(
                     imageVector = Icons.Default.EventAvailable,
                     contentDescription = "Leave",
-                    tint = Purple,
+                    tint = PrimaryBlue,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -1021,7 +996,7 @@ private fun LeaveNavigationCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 "Open Leave",
-                tint = Purple,
+                tint = PrimaryBlue,
                 modifier = Modifier.size(21.dp)
             )
         }
@@ -1040,12 +1015,12 @@ private fun AiAssistantCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 1.dp
         )
     ) {
 
@@ -1060,7 +1035,7 @@ private fun AiAssistantCard(
                 modifier = Modifier
                     .size(48.dp)
                     .background(
-                        color = Color(0xFFF0EEFF),
+                        color = Color(0xFFEAF1FB),
                         shape = RoundedCornerShape(15.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -1068,7 +1043,7 @@ private fun AiAssistantCard(
                 Icon(
                     imageVector = Icons.Default.Verified,
                     contentDescription = "AI Assistant",
-                    tint = Purple,
+                    tint = PrimaryBlue,
                     modifier = Modifier.size(27.dp)
                 )
             }
@@ -1097,7 +1072,7 @@ private fun AiAssistantCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Open AI Assistant",
-                tint = Purple,
+                tint = PrimaryBlue,
                 modifier = Modifier.size(21.dp)
             )
         }
@@ -1132,7 +1107,7 @@ private fun EmptyRecentAttendance() {
                 modifier = Modifier
                     .size(42.dp)
                     .background(
-                        color = Color(0xFFF0EEFF),
+                        color = Color(0xFFEAF1FB),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -1140,7 +1115,7 @@ private fun EmptyRecentAttendance() {
                 Icon(
                     imageVector = Icons.Default.AccessTime,
                     contentDescription = null,
-                    tint = Purple,
+                    tint = PrimaryBlue,
                     modifier = Modifier.size(21.dp)
                 )
             }
