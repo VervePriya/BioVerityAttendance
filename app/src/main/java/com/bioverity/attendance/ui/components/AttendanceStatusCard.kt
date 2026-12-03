@@ -18,11 +18,14 @@ import com.bioverity.attendance.data.model.AttendanceRecord
 private val PrimaryBlue = Color(0xFF2196F3)
 private val PrimaryBlueDark = Color(0xFF1565C0)
 private val AttendanceHeaderGradient = Brush.horizontalGradient(
-    colors = listOf(
-        PrimaryBlueDark,
-        PrimaryBlue,
-        Color(0xFF42A5F5)
-    )
+
+        colors = listOf(
+            Color(0xFF123F9C),
+            Color(0xFF0B2F7D),
+            Color(0xFF071E58)
+        )
+
+
 )
 
 @Composable

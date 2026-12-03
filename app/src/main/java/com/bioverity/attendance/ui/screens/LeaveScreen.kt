@@ -7,9 +7,9 @@ import android.provider.OpenableColumns
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material.icons.Icons
@@ -39,10 +38,12 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Verified
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,11 +65,17 @@ import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -81,6 +89,20 @@ import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 
+// ------------------------------------------------------------
+// PROFESSIONAL COLOUR PALETTE
+// ------------------------------------------------------------
+
+private val LeaveNavy = Color(0xFF142B50)
+private val LeaveBlue = Color(0xFF2563EB)
+private val LeaveLightBlue = Color(0xFFEAF1FF)
+private val LeaveBackground = Color(0xFFF4F7FC)
+private val LeaveText = Color(0xFF172B4D)
+private val LeaveMuted = Color(0xFF718096)
+private val LeaveBorder = Color(0xFFE3EAF3)
+private val LeaveGreen = Color(0xFF16845B)
+private val LeaveRed = Color(0xFFCC4652)
+private val LeaveAmber = Color(0xFFB7791F)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,410 +112,308 @@ fun LeaveScreen(
     isAdminOrManager: Boolean = false,
     onLeaveApproval: () -> Unit = {}
 ) {
-
     val context = LocalContext.current
 
-
-    /*
-     * ============================================================
-     * LEAVE APPLICATIONS
-     * ============================================================
-     */
-
-    val leaveApplications by
-    viewModel.leaveApplications
-        .collectAsStateWithLifecycle()
-
-    val leaveBalance by
-    viewModel.leaveBalance
-        .collectAsStateWithLifecycle()
-
-
-    /*
-     * ============================================================
-     * LOADING
-     * ============================================================
-     */
-
-    val isLoading by
-    viewModel.isLoading
-        .collectAsStateWithLifecycle()
-
-
-    /*
-     * ============================================================
-     * SUBMIT LOADING
-     * ============================================================
-     */
-
-    val isSubmitting by
-    viewModel.isSubmitting
-        .collectAsStateWithLifecycle()
-
-
-    /*
-     * ============================================================
-     * ERROR
-     * ============================================================
-     */
-
-    val errorMessage by
-    viewModel.errorMessage
-        .collectAsStateWithLifecycle()
-
-
-    /*
-     * ============================================================
-     * SUCCESS
-     * ============================================================
-     */
-
-    val successMessage by
-    viewModel.successMessage
-        .collectAsStateWithLifecycle()
-
-
-    /*
-     * ============================================================
-     * SELECTED LEAVE DATE
-     *
-     * Database format:
-     * yyyy-MM-dd
-     * ============================================================
-     */
+    val leaveApplications by viewModel.leaveApplications.collectAsStateWithLifecycle()
+    val leaveBalance by viewModel.leaveBalance.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
+    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val successMessage by viewModel.successMessage.collectAsStateWithLifecycle()
 
     var selectedDate by remember {
-
         mutableStateOf(
-
-            SimpleDateFormat(
-                "yyyy-MM-dd",
-                Locale.getDefault()
-            ).format(
-                Calendar.getInstance().time
-            )
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                .format(Calendar.getInstance().time)
         )
     }
-
-
-    /*
-     * ============================================================
-     * DISPLAY DATE
-     * ============================================================
-     */
 
     var displayDate by remember {
-
         mutableStateOf(
-
-            SimpleDateFormat(
-                "dd MMMM yyyy",
-                Locale.getDefault()
-            ).format(
-                Calendar.getInstance().time
-            )
+            SimpleDateFormat("dd MMMM yyyy", Locale.getDefault())
+                .format(Calendar.getInstance().time)
         )
     }
 
+    var selectedEndDate by remember { mutableStateOf(selectedDate) }
+    var displayEndDate by remember { mutableStateOf(displayDate) }
 
-    /*
-     * ============================================================
-     * REASON
-     * ============================================================
-     */
+    var reason by remember { mutableStateOf("") }
+    var selectedLeaveType by remember { mutableStateOf("Sick Leave") }
+    var leaveTypeExpanded by remember { mutableStateOf(false) }
+    var shortLeaveHours by remember { mutableStateOf("") }
 
-    var reason by remember {
-        mutableStateOf("")
-    }
-    // Leave type
-    var selectedLeaveType by remember {
-        mutableStateOf("Sick Leave")
-    }
-    var leaveTypeExpanded by remember {
-        mutableStateOf(false)
-    }
-
-// End date for multi-day leave
-    var selectedEndDate by remember {
-        mutableStateOf(selectedDate)
-    }
-
-    var displayEndDate by remember {
-        mutableStateOf(displayDate)
-    }
-
-// Short leave duration
-    var shortLeaveHours by remember {
-        mutableStateOf("")
-    }
-
-
-    /*
-     * ============================================================
-     * SELECTED FILE
-     * ============================================================
-     */
-
-    var selectedFileUri by remember {
-        mutableStateOf<Uri?>(null)
-    }
-
-
-    /*
-     * ============================================================
-     * SELECTED FILE NAME
-     * ============================================================
-     */
-
-    var selectedFileName by remember {
-        mutableStateOf<String?>(null)
-    }
-
-
-    /*
-     * ============================================================
-     * LOAD LEAVE APPLICATIONS
-     * ============================================================
-     */
+    var selectedFileUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedFileName by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-
         viewModel.loadLeaveApplications()
-
-
-            viewModel.loadLeaveBalance()
-
+        viewModel.loadLeaveBalance()
     }
-
-
-    /*
-     * ============================================================
-     * FILE PICKER
-     * ============================================================
-     */
 
     val filePickerLauncher =
         rememberLauncherForActivityResult(
-
-            contract =
-                ActivityResultContracts.GetContent()
-
+            contract = ActivityResultContracts.GetContent()
         ) { uri ->
-
             selectedFileUri = uri
-
-            selectedFileName =
-                uri?.let {
-
-                    getFileName(
-                        context,
-                        it
-                    )
-                }
+            selectedFileName = uri?.let { getFileName(context, it) }
         }
-
-
-    /*
-     * ============================================================
-     * SCREEN
-     * ============================================================
-     */
 
     Scaffold(
-
+        containerColor = LeaveBackground,
         topBar = {
-
             TopAppBar(
-
                 title = {
-
-                    Text(
-                        text = "Leave",
-                        fontWeight =
-                            FontWeight.Bold
-                    )
-                },
-
-                navigationIcon = {
-
-                    IconButton(
-                        onClick = onBack
-                    ) {
-
-                        Icon(
-                            imageVector =
-                                Icons.Default.ArrowBack,
-                            contentDescription =
-                                "Back"
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Leave Management",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp
+                        )
+                        Text(
+                            text = "Manage your time away",
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = 11.sp
                         )
                     }
                 },
-
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
+                    }
+                },
                 actions = {
-
-                    /*
-                     * Refresh
-                     */
                     IconButton(
-
                         onClick = {
-
-                            viewModel
-                                .loadLeaveApplications()
+                            viewModel.loadLeaveApplications()
+                            viewModel.loadLeaveBalance()
                         }
                     ) {
-
                         Icon(
-                            imageVector =
-                                Icons.Default.Refresh,
-                            contentDescription =
-                                "Refresh"
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = Color.White
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = LeaveNavy
+                )
             )
         }
-
     ) { paddingValues ->
 
         LazyColumn(
-
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-
-            contentPadding =
-                PaddingValues(
-
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 16.dp,
-                    bottom = 32.dp
-                ),
-
-            verticalArrangement =
-                Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 18.dp,
+                bottom = 36.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
 
-
-            /*
-             * ====================================================
-             * ADMIN / MANAGER APPROVAL BUTTON
-             * ====================================================
-             */
+            // ------------------------------------------------
+            // ADMIN / MANAGER APPROVAL
+            // ------------------------------------------------
 
             if (isAdminOrManager) {
-
                 item {
+                    AdminApprovalCard(onClick = onLeaveApproval)
+                }
+            }
 
-                    Card(
+            // ------------------------------------------------
+            // LEAVE BALANCE DASHBOARD
+            // ------------------------------------------------
 
-                        modifier =
-                            Modifier.fillMaxWidth(),
+            item {
+                val balance = leaveBalance
 
-                        shape =
-                            RoundedCornerShape(16.dp),
-
-                        colors =
-                            CardDefaults.cardColors(
-
-                                containerColor =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .primaryContainer
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        LeaveNavy,
+                                        Color(0xFF234D85),
+                                        LeaveBlue
+                                    )
+                                )
                             )
+                            .padding(21.dp)
                     ) {
-
-                        Row(
-
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-
-                            verticalAlignment =
-                                Alignment.CenterVertically
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-
-                            Icon(
-
-                                imageVector =
-                                    Icons.Default.Verified,
-
-                                contentDescription =
-                                    null,
-
-                                modifier =
-                                    Modifier.size(28.dp),
-
-                                tint =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .onPrimaryContainer
-                            )
-
-                            Spacer(
-                                modifier =
-                                    Modifier.size(12.dp)
-                            )
-
-                            Column(
-                                modifier =
-                                    Modifier.weight(1f)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CalendarMonth,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.size(10.dp))
 
                                 Text(
-
-                                    text =
-                                        "Leave Approval",
-
-                                    fontSize = 17.sp,
-
-                                    fontWeight =
-                                        FontWeight.Bold,
-
-                                    color =
-                                        MaterialTheme
-                                            .colorScheme
-                                            .onPrimaryContainer
-                                )
-
-                                Spacer(
-                                    modifier =
-                                        Modifier.height(3.dp)
-                                )
-
-                                Text(
-
-                                    text =
-                                        "Review and manage employee leave requests.",
-
-                                    fontSize = 13.sp,
-
-                                    color =
-                                        MaterialTheme
-                                            .colorScheme
-                                            .onPrimaryContainer
+                                    text = "LEAVE OVERVIEW",
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
                                 )
                             }
 
-                            Spacer(
-                                modifier =
-                                    Modifier.size(8.dp)
+                            Text(
+                                text = "My Leave Balance",
+                                color = Color.White,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.Bold
                             )
 
-                            Button(
+                            Text(
+                                text = balance?.year?.let {
+                                    "Your leave summary for $it"
+                                } ?: "Your annual leave summary",
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 13.sp
+                            )
 
-                                onClick =
-                                    onLeaveApproval,
+                            HorizontalDivider(
+                                color = Color.White.copy(alpha = 0.2f)
+                            )
 
-                                shape =
-                                    RoundedCornerShape(10.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Column {
+                                    Text(
+                                        text = "Balance status",
+                                        color = Color.White.copy(alpha = 0.75f),
+                                        fontSize = 11.sp
+                                    )
+                                    Text(
+                                        text = if (balance != null) "Available" else "Loading",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    )
+                                }
 
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.15f))
+                                        .padding(horizontal = 13.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = balance?.year?.toString() ?: "—",
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Available Leave Categories",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LeaveText
+                    )
+
+                    Text(
+                        text = "Track your entitlement, usage and remaining allowance.",
+                        fontSize = 12.sp,
+                        color = LeaveMuted
+                    )
+
+                    if (balance != null) {
+
+                        LeaveBalanceRow(
+                            title = "Annual Leave",
+                            entitled = balance.annualLeave.entitledDays,
+                            used = balance.annualLeave.usedDays,
+                            remaining = balance.annualLeave.remainingDays,
+                            unit = "days"
+                        )
+
+                        LeaveBalanceRow(
+                            title = "Casual Leave",
+                            entitled = balance.casualLeave.entitledDays,
+                            used = balance.casualLeave.usedDays,
+                            remaining = balance.casualLeave.remainingDays,
+                            unit = "days"
+                        )
+
+                        LeaveBalanceRow(
+                            title = "Sick Leave",
+                            entitled = balance.sickLeave.entitledDays,
+                            used = balance.sickLeave.usedDays,
+                            remaining = balance.sickLeave.remainingDays,
+                            unit = "days"
+                        )
+
+                        ShortLeaveBalanceCard(
+                            configured = balance.shortLeave.configured,
+                            remaining = balance.shortLeave.remainingHours,
+                            used = balance.shortLeave.usedHours
+                        )
+
+                        UnpaidLeaveBalanceCard(
+                            usedDays = balance.unpaidLeave.usedDays
+                        )
+
+                    } else {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                    color = LeaveBlue
+                                )
+                                Spacer(modifier = Modifier.size(12.dp))
                                 Text(
-                                    text = "Review"
+                                    text = "Loading your leave balance...",
+                                    color = LeaveMuted,
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -501,640 +421,304 @@ fun LeaveScreen(
                 }
             }
 
-
-            /*
-             * ====================================================
-             * EMPLOYEE LEAVE BALANCE DASHBOARD
-             * ====================================================
-             */
-
-
-
-                item {
-
-                    val balance = leaveBalance
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        // Dashboard heading
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor =
-                                    MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            elevation = CardDefaults.cardElevation(
-                                defaultElevation = 0.dp
-                            )
-                        ) {
-
-                            Column(
-                                modifier = Modifier.padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-
-                                Text(
-                                    text = "LEAVE MANAGEMENT",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-
-                                Text(
-                                    text = "My Leave Balance",
-                                    fontSize = 23.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-
-                                Text(
-                                    text = balance?.year?.let {
-                                        "Your leave summary for $it"
-                                    } ?: "Loading your leave summary...",
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-
-                        if (balance != null) {
-
-                            Text(
-                                text = "Available Leave Categories",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = "View your entitlement, usage and remaining balance.",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            // Annual Leave
-
-                            LeaveBalanceRow(
-                                title = "Annual Leave",
-                                entitled = balance.annualLeave.entitledDays,
-                                used = balance.annualLeave.usedDays,
-                                remaining = balance.annualLeave.remainingDays,
-                                unit = "days"
-                            )
-
-                            // Casual Leave
-
-                            LeaveBalanceRow(
-                                title = "Casual Leave",
-                                entitled = balance.casualLeave.entitledDays,
-                                used = balance.casualLeave.usedDays,
-                                remaining = balance.casualLeave.remainingDays,
-                                unit = "days"
-                            )
-
-                            // Sick Leave
-
-                            LeaveBalanceRow(
-                                title = "Sick Leave",
-                                entitled = balance.sickLeave.entitledDays,
-                                used = balance.sickLeave.usedDays,
-                                remaining = balance.sickLeave.remainingDays,
-                                unit = "days"
-                            )
-
-                            // Short Leave
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor =
-                                        MaterialTheme.colorScheme.surface
-                                ),
-                                elevation = CardDefaults.cardElevation(
-                                    defaultElevation = 2.dp
-                                )
-                            ) {
-
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-
-                                    Text(
-                                        text = "Short Leave",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-
-                                    if (balance.shortLeave.configured) {
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-
-                                            Column {
-                                                Text(
-                                                    text = "Remaining",
-                                                    fontSize = 11.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = "${balance.shortLeave.remainingHours ?: 0.0} hrs",
-                                                    fontSize = 20.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-
-                                            Column(
-                                                horizontalAlignment = Alignment.End
-                                            ) {
-                                                Text(
-                                                    text = "Used",
-                                                    fontSize = 11.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = "${balance.shortLeave.usedHours} hrs",
-                                                    fontSize = 16.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                        }
-
-                                    } else {
-
-                                        Text(
-                                            text = "Used: ${balance.shortLeave.usedHours} hours",
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Text(
-                                            text = "Allowance not configured",
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Unpaid Leave
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor =
-                                        MaterialTheme.colorScheme.surface
-                                ),
-                                elevation = CardDefaults.cardElevation(
-                                    defaultElevation = 2.dp
-                                )
-                            ) {
-
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-
-                                    Text(
-                                        text = "Unpaid Leave",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-
-                                    Text(
-                                        text = "${balance.unpaidLeave.usedDays} days",
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    Text(
-                                        text = "Approved unpaid leave used",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                        } else {
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-
-                                Text(
-                                    text = "Leave balance is not available. Please refresh.",
-                                    modifier = Modifier.padding(16.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-
-
-
-
-
-
-            /*
-             * ====================================================
-             * APPLY FOR LEAVE - FORM CARD
-             * ====================================================
-             */
+            // ------------------------------------------------
+            // APPLICATION FORM
+            // ------------------------------------------------
 
             item {
-
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = Color.White
                     ),
                     elevation = CardDefaults.cardElevation(
-                        defaultElevation = 3.dp
+                        defaultElevation = 2.dp
                     )
                 ) {
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement =
-                            androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                            .padding(19.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-
-                        // FORM HEADER
-
                         Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp)
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-
                             Text(
-                                text = "NEW LEAVE REQUEST",
+                                text = "NEW APPLICATION",
+                                color = LeaveBlue,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                letterSpacing = 1.1.sp
                             )
 
                             Text(
                                 text = "Apply for Leave",
-                                fontSize = 22.sp,
+                                color = LeaveText,
+                                fontSize = 23.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
                             Text(
-                                text = "Complete the details below to submit your leave application.",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Complete the details to submit your request.",
+                                color = LeaveMuted,
+                                fontSize = 13.sp
                             )
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = LeaveBorder)
 
                         // LEAVE TYPE
 
-                        Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                        ) {
+                        FormLabel("Leave Type")
 
-                            Text(
-                                text = "Leave Type",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { leaveTypeExpanded = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(13.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 15.dp,
+                                    vertical = 14.dp
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = LeaveText
+                                )
+                            ) {
+                                Text(
+                                    text = selectedLeaveType,
+                                    modifier = Modifier.weight(1f),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "⌄",
+                                    fontSize = 19.sp,
+                                    color = LeaveBlue
+                                )
+                            }
 
-                            Box(modifier = Modifier.fillMaxWidth()) {
-
-                                OutlinedButton(
-                                    onClick = {
-                                        leaveTypeExpanded = true
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(
-                                        horizontal = 14.dp,
-                                        vertical = 14.dp
-                                    )
-                                ) {
-
-                                    Text(
-                                        text = selectedLeaveType,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Text("⌄")
+                            DropdownMenu(
+                                expanded = leaveTypeExpanded,
+                                onDismissRequest = {
+                                    leaveTypeExpanded = false
                                 }
-
-                                androidx.compose.material3.DropdownMenu(
-                                    expanded = leaveTypeExpanded,
-                                    onDismissRequest = {
-                                        leaveTypeExpanded = false
-                                    }
-                                ) {
-
-                                    listOf(
-                                        "Sick Leave",
-                                        "Short Leave",
-                                        "Unpaid Leave",
-                                        "Annual Leave",
-                                        "Casual Leave"
-                                    ).forEach { leaveType ->
-
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = {
-                                                Text(leaveType)
-                                            },
-                                            onClick = {
-                                                selectedLeaveType = leaveType
-                                                leaveTypeExpanded = false
-                                            }
-                                        )
-                                    }
+                            ) {
+                                listOf(
+                                    "Sick Leave",
+                                    "Short Leave",
+                                    "Unpaid Leave",
+                                    "Annual Leave",
+                                    "Casual Leave"
+                                ).forEach { leaveType ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = leaveType,
+                                                fontSize = 14.sp
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedLeaveType = leaveType
+                                            leaveTypeExpanded = false
+                                        }
+                                    )
                                 }
                             }
                         }
 
                         // START DATE
 
-                        Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                        ) {
+                        FormLabel("Start Date")
 
-                            Text(
-                                text = "Start Date",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
+                        OutlinedButton(
+                            onClick = {
+                                val calendar = Calendar.getInstance()
+
+                                val datePicker = DatePickerDialog(
+                                    context,
+                                    { _, year, month, day ->
+                                        val selectedCalendar = Calendar.getInstance()
+                                        selectedCalendar.set(year, month, day)
+
+                                        selectedDate = SimpleDateFormat(
+                                            "yyyy-MM-dd",
+                                            Locale.getDefault()
+                                        ).format(selectedCalendar.time)
+
+                                        displayDate = SimpleDateFormat(
+                                            "dd MMMM yyyy",
+                                            Locale.getDefault()
+                                        ).format(selectedCalendar.time)
+
+                                        selectedEndDate = selectedDate
+                                        displayEndDate = displayDate
+                                    },
+                                    calendar.get(Calendar.YEAR),
+                                    calendar.get(Calendar.MONTH),
+                                    calendar.get(Calendar.DAY_OF_MONTH)
+                                )
+
+                                val today = Calendar.getInstance().apply {
+                                    set(Calendar.HOUR_OF_DAY, 0)
+                                    set(Calendar.MINUTE, 0)
+                                    set(Calendar.SECOND, 0)
+                                    set(Calendar.MILLISECOND, 0)
+                                }
+
+                                datePicker.datePicker.minDate = today.timeInMillis
+                                datePicker.show()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(13.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = 14.dp,
+                                vertical = 14.dp
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = LeaveText
                             )
-
-                            OutlinedButton(
-                                onClick = {
-
-                                    val calendar = Calendar.getInstance()
-
-                                    val year = calendar.get(Calendar.YEAR)
-                                    val month = calendar.get(Calendar.MONTH)
-                                    val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-                                    val datePicker = DatePickerDialog(
-                                        context,
-                                        { _, selectedYear, selectedMonth, selectedDay ->
-
-                                            val selectedCalendar = Calendar.getInstance()
-
-                                            selectedCalendar.set(
-                                                selectedYear,
-                                                selectedMonth,
-                                                selectedDay
-                                            )
-
-                                            selectedDate = SimpleDateFormat(
-                                                "yyyy-MM-dd",
-                                                Locale.getDefault()
-                                            ).format(selectedCalendar.time)
-
-                                            displayDate = SimpleDateFormat(
-                                                "dd MMMM yyyy",
-                                                Locale.getDefault()
-                                            ).format(selectedCalendar.time)
-
-                                            // Reset end date when start date changes
-                                            selectedEndDate = selectedDate
-                                            displayEndDate = displayDate
-                                        },
-                                        year,
-                                        month,
-                                        day
-                                    )
-
-                                    val today = Calendar.getInstance().apply {
-                                        set(Calendar.HOUR_OF_DAY, 0)
-                                        set(Calendar.MINUTE, 0)
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }
-
-                                    datePicker.datePicker.minDate =
-                                        today.timeInMillis
-
-                                    datePicker.show()
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 14.dp,
-                                    vertical = 14.dp
-                                )
-                            ) {
-
-                                Icon(
-                                    imageVector = Icons.Default.CalendarMonth,
-                                    contentDescription = null
-                                )
-
-                                Spacer(modifier = Modifier.size(10.dp))
-
-                                Text(
-                                    text = displayDate,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = LeaveBlue
+                            )
+                            Spacer(modifier = Modifier.size(11.dp))
+                            Text(
+                                text = displayDate,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.Medium
+                            )
                         }
 
                         // END DATE
 
-                        Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                        ) {
+                        FormLabel("End Date")
 
-                            Text(
-                                text = "End Date",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
+                        OutlinedButton(
+                            onClick = {
+                                val dateFormat = SimpleDateFormat(
+                                    "yyyy-MM-dd",
+                                    Locale.getDefault()
+                                )
+
+                                val initialCalendar = Calendar.getInstance()
+                                dateFormat.parse(selectedEndDate)?.let {
+                                    initialCalendar.time = it
+                                }
+
+                                val datePicker = DatePickerDialog(
+                                    context,
+                                    { _, year, month, day ->
+                                        val selectedCalendar = Calendar.getInstance()
+                                        selectedCalendar.set(year, month, day)
+
+                                        selectedEndDate = dateFormat.format(
+                                            selectedCalendar.time
+                                        )
+
+                                        displayEndDate = SimpleDateFormat(
+                                            "dd MMMM yyyy",
+                                            Locale.getDefault()
+                                        ).format(selectedCalendar.time)
+                                    },
+                                    initialCalendar.get(Calendar.YEAR),
+                                    initialCalendar.get(Calendar.MONTH),
+                                    initialCalendar.get(Calendar.DAY_OF_MONTH)
+                                )
+
+                                val startCalendar = Calendar.getInstance()
+                                dateFormat.parse(selectedDate)?.let {
+                                    startCalendar.time = it
+                                }
+
+                                startCalendar.set(Calendar.HOUR_OF_DAY, 0)
+                                startCalendar.set(Calendar.MINUTE, 0)
+                                startCalendar.set(Calendar.SECOND, 0)
+                                startCalendar.set(Calendar.MILLISECOND, 0)
+
+                                datePicker.datePicker.minDate =
+                                    startCalendar.timeInMillis
+
+                                datePicker.show()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(13.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = 14.dp,
+                                vertical = 14.dp
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = LeaveText
                             )
-
-                            OutlinedButton(
-                                onClick = {
-
-                                    val dateFormat = SimpleDateFormat(
-                                        "yyyy-MM-dd",
-                                        Locale.getDefault()
-                                    )
-
-                                    val initialCalendar = Calendar.getInstance()
-
-                                    dateFormat.parse(selectedEndDate)?.let {
-                                        initialCalendar.time = it
-                                    }
-
-                                    val datePicker = DatePickerDialog(
-                                        context,
-                                        { _, selectedYear, selectedMonth, selectedDay ->
-
-                                            val selectedCalendar = Calendar.getInstance()
-
-                                            selectedCalendar.set(
-                                                selectedYear,
-                                                selectedMonth,
-                                                selectedDay
-                                            )
-
-                                            selectedEndDate = dateFormat.format(
-                                                selectedCalendar.time
-                                            )
-
-                                            displayEndDate = SimpleDateFormat(
-                                                "dd MMMM yyyy",
-                                                Locale.getDefault()
-                                            ).format(selectedCalendar.time)
-                                        },
-                                        initialCalendar.get(Calendar.YEAR),
-                                        initialCalendar.get(Calendar.MONTH),
-                                        initialCalendar.get(Calendar.DAY_OF_MONTH)
-                                    )
-
-                                    val startCalendar = Calendar.getInstance()
-
-                                    dateFormat.parse(selectedDate)?.let {
-                                        startCalendar.time = it
-                                    }
-
-                                    startCalendar.set(Calendar.HOUR_OF_DAY, 0)
-                                    startCalendar.set(Calendar.MINUTE, 0)
-                                    startCalendar.set(Calendar.SECOND, 0)
-                                    startCalendar.set(Calendar.MILLISECOND, 0)
-
-                                    datePicker.datePicker.minDate =
-                                        startCalendar.timeInMillis
-
-                                    datePicker.show()
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 14.dp,
-                                    vertical = 14.dp
-                                )
-                            ) {
-
-                                Icon(
-                                    imageVector = Icons.Default.CalendarMonth,
-                                    contentDescription = null
-                                )
-
-                                Spacer(modifier = Modifier.size(10.dp))
-
-                                Text(
-                                    text = displayEndDate,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = LeaveBlue
+                            )
+                            Spacer(modifier = Modifier.size(11.dp))
+                            Text(
+                                text = displayEndDate,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.Medium
+                            )
                         }
 
                         // SHORT LEAVE HOURS
 
                         if (selectedLeaveType == "Short Leave") {
+                            FormLabel("Short Leave Hours")
 
-                            Column(
-                                verticalArrangement =
-                                    androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                            ) {
-
-                                Text(
-                                    text = "Short Leave Hours",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
+                            OutlinedTextField(
+                                value = shortLeaveHours,
+                                onValueChange = { value ->
+                                    if (
+                                        value.isEmpty() ||
+                                        value.matches(Regex("^\\d*\\.?\\d*$"))
+                                    ) {
+                                        shortLeaveHours = value
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Enter hours") },
+                                placeholder = { Text("Example: 2") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(13.dp),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal
                                 )
-
-                                OutlinedTextField(
-                                    value = shortLeaveHours,
-                                    onValueChange = { value ->
-
-                                        if (
-                                            value.isEmpty() ||
-                                            value.matches(Regex("^\\d*\\.?\\d*$"))
-                                        ) {
-                                            shortLeaveHours = value
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = {
-                                        Text("Enter hours")
-                                    },
-                                    placeholder = {
-                                        Text("Example: 2")
-                                    },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    keyboardOptions =
-                                        androidx.compose.foundation.text.KeyboardOptions(
-                                            keyboardType =
-                                                androidx.compose.ui.text.input.KeyboardType.Decimal
-                                        )
-                                )
-                            }
+                            )
                         }
 
                         // REASON
 
-                        Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                        ) {
+                        FormLabel("Reason for Leave")
 
-                            Text(
-                                text = "Reason for Leave",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            OutlinedTextField(
-                                value = reason,
-                                onValueChange = {
-                                    reason = it
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 4,
-                                maxLines = 6,
-                                placeholder = {
-                                    Text("Explain why you need leave...")
-                                },
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
+                        OutlinedTextField(
+                            value = reason,
+                            onValueChange = { reason = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 4,
+                            maxLines = 6,
+                            placeholder = {
+                                Text("Explain why you need leave...")
+                            },
+                            shape = RoundedCornerShape(13.dp)
+                        )
 
                         // ATTACHMENT
 
                         Column(
-                            verticalArrangement =
-                                androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            FormLabel("Supporting Attachment")
 
                             Text(
-                                text = "Supporting Attachment",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            Text(
-                                text = "Optional. You can attach a PDF or image.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Optional · PDF or image",
+                                color = LeaveMuted,
+                                fontSize = 12.sp
                             )
 
                             OutlinedButton(
@@ -1142,75 +726,72 @@ fun LeaveScreen(
                                     filePickerLauncher.launch("*/*")
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(13.dp),
+                                contentPadding = PaddingValues(13.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = LeaveBlue
+                                )
                             ) {
-
                                 Icon(
                                     imageVector = Icons.Default.AttachFile,
-                                    contentDescription = "Attach file"
+                                    contentDescription = null
                                 )
-
                                 Spacer(modifier = Modifier.size(8.dp))
-
-                                Text("Choose File")
+                                Text(
+                                    text = "Choose Attachment",
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
 
                             selectedFileName?.let { fileName ->
-
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor =
-                                            MaterialTheme.colorScheme.secondaryContainer
-                                    )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(LeaveLightBlue)
+                                        .padding(start = 12.dp, end = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AttachFile,
+                                        contentDescription = null,
+                                        tint = LeaveBlue,
+                                        modifier = Modifier.size(19.dp)
+                                    )
 
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                    Spacer(modifier = Modifier.size(8.dp))
 
-                                        Icon(
-                                            imageVector = Icons.Default.AttachFile,
-                                            contentDescription = null
-                                        )
+                                    Text(
+                                        text = fileName,
+                                        modifier = Modifier.weight(1f),
+                                        color = LeaveNavy,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
 
-                                        Spacer(modifier = Modifier.size(8.dp))
-
-                                        Text(
-                                            text = fileName,
-                                            modifier = Modifier.weight(1f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-
-                                        IconButton(
-                                            onClick = {
-                                                selectedFileUri = null
-                                                selectedFileName = null
-                                            }
-                                        ) {
-
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Remove attachment"
-                                            )
+                                    IconButton(
+                                        onClick = {
+                                            selectedFileUri = null
+                                            selectedFileName = null
                                         }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Remove attachment",
+                                            tint = LeaveRed
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = LeaveBorder)
 
-                        // SUBMIT BUTTON
+                        // SUBMIT
 
                         Button(
                             onClick = {
-
                                 viewModel.submitLeave(
                                     context = context,
                                     leaveDate = selectedDate,
@@ -1221,7 +802,7 @@ fun LeaveScreen(
                                     fileUri = selectedFileUri
                                 )
 
-                                // Preserve existing form-clearing behaviour
+                                // Preserve existing form-clearing behaviour.
                                 reason = ""
                                 selectedFileUri = null
                                 selectedFileName = null
@@ -1229,23 +810,24 @@ fun LeaveScreen(
                             enabled = reason.trim().isNotEmpty() && !isSubmitting,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp),
-                            shape = RoundedCornerShape(14.dp)
+                                .height(54.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LeaveBlue,
+                                disabledContainerColor = Color(0xFFB8C5D9)
+                            )
                         ) {
-
                             if (isSubmitting) {
-
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(21.dp),
+                                    color = Color.White,
                                     strokeWidth = 2.dp
                                 )
-
                             } else {
-
                                 Text(
                                     text = "Submit Leave Application",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -1253,227 +835,228 @@ fun LeaveScreen(
                 }
             }
 
-
-
-            /*
-             * ====================================================
-             * ERROR MESSAGE
-             * ====================================================
-             */
+            // ------------------------------------------------
+            // ERROR MESSAGE
+            // ------------------------------------------------
 
             errorMessage?.let { error ->
-
                 item {
+                    MessageCard(
+                        message = error,
+                        isError = true
+                    )
+                }
+            }
 
-                    Card(
+            // ------------------------------------------------
+            // SUCCESS MESSAGE
+            // ------------------------------------------------
 
-                        modifier =
-                            Modifier.fillMaxWidth(),
+            successMessage?.let { success ->
+                item {
+                    MessageCard(
+                        message = success,
+                        isError = false
+                    )
+                }
+            }
 
-                        colors =
-                            CardDefaults.cardColors(
+            // ------------------------------------------------
+            // APPLICATION HISTORY HEADER
+            // ------------------------------------------------
 
-                                containerColor =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .errorContainer
-                            ),
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "APPLICATION HISTORY",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LeaveBlue,
+                        letterSpacing = 1.1.sp
+                    )
 
-                        shape =
-                            RoundedCornerShape(12.dp)
+                    Text(
+                        text = "My Applications",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LeaveText
+                    )
+
+                    Text(
+                        text = "Review the status of your submitted leave requests.",
+                        fontSize = 12.sp,
+                        color = LeaveMuted
+                    )
+                }
+            }
+
+            // ------------------------------------------------
+            // APPLICATION LIST
+            // ------------------------------------------------
+
+            if (isLoading) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(28.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-
-                        Row(
-
-                            modifier =
-                                Modifier.padding(12.dp),
-
-                            verticalAlignment =
-                                Alignment.CenterVertically
+                        CircularProgressIndicator(color = LeaveBlue)
+                    }
+                }
+            } else if (leaveApplications.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color.White
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(25.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-
                             Icon(
-
-                                imageVector =
-                                    Icons.Default.Error,
-
-                                contentDescription =
-                                    null,
-
-                                tint =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .onErrorContainer
-                            )
-
-                            Spacer(
-                                modifier =
-                                    Modifier.size(8.dp)
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = LeaveBlue,
+                                modifier = Modifier.size(35.dp)
                             )
 
                             Text(
+                                text = "No Applications Yet",
+                                fontWeight = FontWeight.Bold,
+                                color = LeaveText,
+                                fontSize = 16.sp
+                            )
 
-                                text =
-                                    error,
-
-                                color =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .onErrorContainer
+                            Text(
+                                text = "Your submitted leave requests will appear here.",
+                                fontSize = 12.sp,
+                                color = LeaveMuted
                             )
                         }
                     }
                 }
-            }
-
-
-            /*
-             * ====================================================
-             * SUCCESS MESSAGE
-             * ====================================================
-             */
-
-            successMessage?.let { success ->
-
-                item {
-
-                    Card(
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        colors =
-                            CardDefaults.cardColors(
-
-                                containerColor =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .primaryContainer
-                            ),
-
-                        shape =
-                            RoundedCornerShape(12.dp)
-                    ) {
-
-                        Text(
-
-                            text =
-                                success,
-
-                            modifier =
-                                Modifier.padding(12.dp),
-
-                            color =
-                                MaterialTheme
-                                    .colorScheme
-                                    .onPrimaryContainer,
-
-                            fontWeight =
-                                FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-
-            /*
-             * ====================================================
-             * MY APPLICATIONS
-             * ====================================================
-             */
-
-            item {
-
-                Divider()
-
-                Spacer(
-                    modifier =
-                        Modifier.height(4.dp)
-                )
-
-                Text(
-
-                    text =
-                        "My Applications",
-
-                    fontSize = 20.sp,
-
-                    fontWeight =
-                        FontWeight.Bold
-                )
-            }
-
-
-            /*
-             * ====================================================
-             * APPLICATION LIST
-             * ====================================================
-             */
-
-            if (isLoading) {
-
-                item {
-
-                    Box(
-
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-
-                        contentAlignment =
-                            Alignment.Center
-                    ) {
-
-                        CircularProgressIndicator()
-                    }
-                }
-
-            } else if (
-                leaveApplications.isEmpty()
-            ) {
-
-                item {
-
-                    Text(
-
-                        text =
-                            "No leave applications yet.",
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .onSurfaceVariant,
-
-                        modifier =
-                            Modifier.padding(
-                                vertical = 16.dp
-                            )
-                    )
-                }
-
             } else {
-
                 items(
-
-                    items =
-                        leaveApplications,
-
-                    key = {
-                        it.id
-                    }
-
+                    items = leaveApplications,
+                    key = { it.id }
                 ) { leave ->
-
-                    LeaveApplicationCard(
-                        leave = leave
-                    )
+                    LeaveApplicationCard(leave = leave)
                 }
             }
         }
     }
 }
 
+// ------------------------------------------------------------
+// FORM LABEL
+// ------------------------------------------------------------
+
+@Composable
+private fun FormLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = LeaveText
+    )
+}
+
+// ------------------------------------------------------------
+// ADMIN APPROVAL CARD
+// ------------------------------------------------------------
+
+@Composable
+private fun AdminApprovalCard(
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(LeaveLightBlue),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Verified,
+                    contentDescription = null,
+                    tint = LeaveBlue,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.size(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Leave Approval",
+                    color = LeaveText,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+
+                Text(
+                    text = "Review employee leave requests.",
+                    color = LeaveMuted,
+                    fontSize = 11.sp
+                )
+            }
+
+            Button(
+                onClick = onClick,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(
+                    horizontal = 14.dp,
+                    vertical = 9.dp
+                ),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LeaveNavy
+                )
+            ) {
+                Text(
+                    text = "Review",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------
+// LEAVE BALANCE CARD
+// ------------------------------------------------------------
 
 @Composable
 private fun LeaveBalanceRow(
@@ -1483,571 +1066,587 @@ private fun LeaveBalanceRow(
     remaining: Int?,
     unit: String
 ) {
-    val configured =
-        entitled != null && remaining != null
+    val configured = entitled != null && remaining != null
+    val entitlement = entitled ?: 0
+    val available = remaining ?: 0
 
-    val progress =
-        if (configured && entitled!! > 0) {
-            (used.toFloat() / entitled.toFloat())
-                .coerceIn(0f, 1f)
-        } else {
-            0f
-        }
+    val progress = if (configured && entitlement > 0) {
+        (used.toFloat() / entitlement.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
-            containerColor =
-                MaterialTheme.colorScheme.surfaceVariant.copy(
-                    alpha = 0.45f
-                )
+            containerColor = Color.White
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
+            defaultElevation = 1.dp
         )
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(LeaveLightBlue),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = LeaveBlue,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.size(10.dp))
+
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = LeaveText
+                )
+
+                if (configured) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(LeaveLightBlue)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "Available",
+                            color = LeaveBlue,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
 
             if (configured) {
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text(
-                            text = "Available",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "$remaining $unit",
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    BalanceValue(
+                        label = "Remaining",
+                        value = "$available $unit",
+                        highlight = true
+                    )
 
-                    Column(
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        Text(
-                            text = "Used",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "$used $unit",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    BalanceValue(
+                        label = "Used",
+                        value = "$used $unit"
+                    )
 
-                    Column(
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        Text(
-                            text = "Entitled",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "$entitled $unit",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    BalanceValue(
+                        label = "Entitled",
+                        value = "$entitlement $unit",
+                        alignEnd = true
+                    )
                 }
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp)
-                        .background(
-                            MaterialTheme.colorScheme.surface,
-                            RoundedCornerShape(10.dp)
-                        )
+                        .clip(CircleShape)
+                        .background(LeaveLightBlue)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress)
                             .height(7.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primary,
-                                RoundedCornerShape(10.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(LeaveBlue)
                     )
                 }
 
+                Text(
+                    text = "${(progress * 100).toInt()}% of entitlement used",
+                    color = LeaveMuted,
+                    fontSize = 10.sp
+                )
             } else {
-
                 Text(
                     text = "Used: $used $unit",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = LeaveText,
+                    fontSize = 14.sp
                 )
 
                 Text(
                     text = "Leave allowance not configured",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
+                    color = LeaveAmber,
+                    fontSize = 11.sp
                 )
             }
         }
     }
 }
 
+@Composable
+private fun BalanceValue(
+    label: String,
+    value: String,
+    highlight: Boolean = false,
+    alignEnd: Boolean = false
+) {
+    Column(
+        horizontalAlignment = if (alignEnd) {
+            Alignment.End
+        } else {
+            Alignment.Start
+        },
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            color = LeaveMuted,
+            fontSize = 10.sp
+        )
 
+        Text(
+            text = value,
+            color = if (highlight) LeaveBlue else LeaveText,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
+    }
+}
 
+// ------------------------------------------------------------
+// SHORT LEAVE BALANCE
+// ------------------------------------------------------------
 
-/*
- * ==============================================================
- * LEAVE APPLICATION CARD
- * ==============================================================
- */
+@Composable
+private fun ShortLeaveBalanceCard(
+    configured: Boolean,
+    remaining: Double?,
+    used: Double
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Short Leave",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = LeaveText
+            )
+
+            if (configured) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    BalanceValue(
+                        label = "Remaining",
+                        value = "${remaining ?: 0.0} hrs",
+                        highlight = true
+                    )
+
+                    BalanceValue(
+                        label = "Used",
+                        value = "$used hrs",
+                        alignEnd = true
+                    )
+                }
+            } else {
+                Text(
+                    text = "Used: $used hours",
+                    color = LeaveText,
+                    fontSize = 14.sp
+                )
+
+                Text(
+                    text = "Allowance not configured",
+                    color = LeaveAmber,
+                    fontSize = 11.sp
+                )
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------
+// UNPAID LEAVE BALANCE
+// ------------------------------------------------------------
+
+@Composable
+private fun UnpaidLeaveBalanceCard(
+    usedDays: Int
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Color(0xFFFFF4E5)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = LeaveAmber
+                )
+            }
+
+            Spacer(modifier = Modifier.size(11.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "Unpaid Leave",
+                    color = LeaveText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "Approved unpaid leave used",
+                    color = LeaveMuted,
+                    fontSize = 11.sp
+                )
+            }
+
+            Text(
+                text = "$usedDays days",
+                color = LeaveNavy,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------
+// MESSAGE CARD
+// ------------------------------------------------------------
+
+@Composable
+private fun MessageCard(
+    message: String,
+    isError: Boolean
+) {
+    val background = if (isError) {
+        Color(0xFFFFEEEE)
+    } else {
+        Color(0xFFE8F6EF)
+    }
+
+    val foreground = if (isError) {
+        LeaveRed
+    } else {
+        LeaveGreen
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = background
+        ),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (isError) {
+                    Icons.Default.Error
+                } else {
+                    Icons.Default.CheckCircle
+                },
+                contentDescription = null,
+                tint = foreground
+            )
+
+            Spacer(modifier = Modifier.size(9.dp))
+
+            Text(
+                text = message,
+                color = foreground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------
+// LEAVE APPLICATION CARD
+// ------------------------------------------------------------
 
 @Composable
 private fun LeaveApplicationCard(
     leave: LeaveApplication
 ) {
-
     Card(
-
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(14.dp),
-
-        colors =
-            CardDefaults.cardColors(
-
-                containerColor =
-                    MaterialTheme
-                        .colorScheme
-                        .surface
-            ),
-
-        elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = 2.dp
-            )
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
-
         Column(
-
-            modifier =
-                Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-
-            /*
-             * Date + status
-             */
-
             Row(
-
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(39.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(LeaveLightBlue),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = LeaveBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.size(11.dp))
 
                 Column(
-
-                    modifier =
-                        Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-
                     Text(
-
-                        text =
-                            formatLeaveDate(
-                                leave.leaveDate
-                            ),
-
-                        fontSize = 17.sp,
-
-                        fontWeight =
-                            FontWeight.Bold
-                    )
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(4.dp)
+                        text = formatLeaveDate(leave.leaveDate),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LeaveText
                     )
 
                     Text(
-
-                        text =
-                            leave.reason,
-
-                        fontSize = 14.sp,
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .onSurfaceVariant
+                        text = "Leave request",
+                        color = LeaveMuted,
+                        fontSize = 11.sp
                     )
                 }
 
-
-                LeaveStatusBadge(
-                    status =
-                        leave.status
-                )
+                LeaveStatusBadge(status = leave.status)
             }
 
+            HorizontalDivider(color = LeaveBorder)
 
-            /*
-             * Attachment
-             */
+            Text(
+                text = leave.reason,
+                fontSize = 13.sp,
+                color = LeaveText
+            )
 
-            if (
-                !leave.attachmentUrl
-                    .isNullOrBlank()
-            ) {
-
-                Spacer(
-                    modifier =
-                        Modifier.height(10.dp)
-                )
-
+            if (!leave.attachmentUrl.isNullOrBlank()) {
                 Row(
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-
                     Icon(
-
-                        imageVector =
-                            Icons.Default.AttachFile,
-
-                        contentDescription =
-                            null,
-
-                        modifier =
-                            Modifier.size(18.dp)
+                        imageVector = Icons.Default.AttachFile,
+                        contentDescription = null,
+                        tint = LeaveBlue,
+                        modifier = Modifier.size(17.dp)
                     )
 
-                    Spacer(
-                        modifier =
-                            Modifier.size(4.dp)
-                    )
+                    Spacer(modifier = Modifier.size(5.dp))
 
                     Text(
-
-                        text =
-                            "Attachment included",
-
-                        fontSize = 12.sp,
-
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .onSurfaceVariant
+                        text = "Attachment included",
+                        fontSize = 11.sp,
+                        color = LeaveBlue,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
 
+            HorizontalDivider(color = LeaveBorder)
 
-            /*
-             * Created timestamp
-             */
+            Column(
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = "Submitted: ${formatSriLankaDateTime(leave.createdAt)}",
+                    fontSize = 11.sp,
+                    color = LeaveMuted
+                )
 
-            Spacer(
-                modifier =
-                    Modifier.height(10.dp)
-            )
-
-            Text(
-
-                text =
-                    "Submitted: ${
-                        formatSriLankaDateTime(
-                            leave.createdAt
-                        )
-                    }",
-
-                fontSize = 12.sp,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant
-            )
-
-
-            /*
-             * Updated timestamp
-             */
-
-            Text(
-
-                text =
-                    "Last updated: ${
-                        formatSriLankaDateTime(
-                            leave.updatedAt
-                        )
-                    }",
-
-                fontSize = 12.sp,
-
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant
-            )
+                Text(
+                    text = "Last updated: ${formatSriLankaDateTime(leave.updatedAt)}",
+                    fontSize = 11.sp,
+                    color = LeaveMuted
+                )
+            }
         }
     }
 }
 
-
-/*
- * ==============================================================
- * STATUS BADGE
- * ==============================================================
- */
+// ------------------------------------------------------------
+// STATUS BADGE
+// ------------------------------------------------------------
 
 @Composable
 private fun LeaveStatusBadge(
     status: String
 ) {
+    val normalizedStatus = status.uppercase()
 
-    val normalizedStatus =
-        status.uppercase()
+    val backgroundColor = when (normalizedStatus) {
+        "APPROVED" -> Color(0xFFE5F5ED)
+        "REJECTED" -> Color(0xFFFFEAEA)
+        else -> Color(0xFFFFF3DC)
+    }
 
+    val textColor = when (normalizedStatus) {
+        "APPROVED" -> LeaveGreen
+        "REJECTED" -> LeaveRed
+        else -> LeaveAmber
+    }
 
-    val backgroundColor =
-        when (normalizedStatus) {
+    val icon = when (normalizedStatus) {
+        "APPROVED" -> Icons.Default.CheckCircle
+        "REJECTED" -> Icons.Default.Close
+        else -> Icons.Default.Schedule
+    }
 
-            "APPROVED" ->
-                MaterialTheme
-                    .colorScheme
-                    .primaryContainer
-
-            "REJECTED" ->
-                MaterialTheme
-                    .colorScheme
-                    .errorContainer
-
-            else ->
-                MaterialTheme
-                    .colorScheme
-                    .secondaryContainer
-        }
-
-
-    val textColor =
-        when (normalizedStatus) {
-
-            "APPROVED" ->
-                MaterialTheme
-                    .colorScheme
-                    .onPrimaryContainer
-
-            "REJECTED" ->
-                MaterialTheme
-                    .colorScheme
-                    .onErrorContainer
-
-            else ->
-                MaterialTheme
-                    .colorScheme
-                    .onSecondaryContainer
-        }
-
-
-    val icon =
-        when (normalizedStatus) {
-
-            "APPROVED" ->
-                Icons.Default.CheckCircle
-
-            "REJECTED" ->
-                Icons.Default.Close
-
-            else ->
-                Icons.Default.Schedule
-        }
-
-
-    Box(
-
-        modifier =
-            Modifier
-                .background(
-
-                    color =
-                        backgroundColor,
-
-                    shape =
-                        RoundedCornerShape(20.dp)
-                )
-
-                .padding(
-
-                    horizontal = 10.dp,
-
-                    vertical = 6.dp
-                )
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(backgroundColor)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = textColor,
+            modifier = Modifier.size(13.dp)
+        )
 
-        Row(
-
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-
-            Icon(
-
-                imageVector =
-                    icon,
-
-                contentDescription =
-                    null,
-
-                modifier =
-                    Modifier.size(15.dp),
-
-                tint =
-                    textColor
-            )
-
-            Spacer(
-                modifier =
-                    Modifier.size(4.dp)
-            )
-
-            Text(
-
-                text =
-                    normalizedStatus,
-
-                fontSize = 11.sp,
-
-                fontWeight =
-                    FontWeight.Bold,
-
-                color =
-                    textColor
-            )
-        }
+        Text(
+            text = normalizedStatus,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = textColor
+        )
     }
 }
 
+// ------------------------------------------------------------
+// FORMAT LEAVE DATE
+// ------------------------------------------------------------
 
-/*
- * ==============================================================
- * FORMAT LEAVE DATE
- * ==============================================================
- */
-
-private fun formatLeaveDate(
-    date: String
-): String {
-
+private fun formatLeaveDate(date: String): String {
     return try {
+        val inputFormat = SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.getDefault()
+        )
 
-        val inputFormat =
-            SimpleDateFormat(
-                "yyyy-MM-dd",
-                Locale.getDefault()
-            )
+        val outputFormat = SimpleDateFormat(
+            "dd MMM yyyy",
+            Locale.getDefault()
+        )
 
-        val outputFormat =
-            SimpleDateFormat(
-                "dd MMM yyyy",
-                Locale.getDefault()
-            )
-
-        val parsedDate =
-            inputFormat.parse(date)
+        val parsedDate = inputFormat.parse(date)
 
         if (parsedDate != null) {
-
-            outputFormat.format(
-                parsedDate
-            )
-
+            outputFormat.format(parsedDate)
         } else {
-
             date
         }
-
     } catch (_: Exception) {
-
         date
     }
 }
 
-
-/*
- * ==============================================================
- * FORMAT SUPABASE TIMESTAMP
- *
- * Converts the timestamp to Sri Lankan time.
- * ==============================================================
- */
+// ------------------------------------------------------------
+// FORMAT SUPABASE TIMESTAMP - SRI LANKA TIME
+// ------------------------------------------------------------
 
 private fun formatSriLankaDateTime(
     value: String?
 ): String {
-
-    if (value.isNullOrBlank()) {
-        return "-"
-    }
+    if (value.isNullOrBlank()) return "-"
 
     return try {
+        val sriLankaZone = ZoneId.of("Asia/Colombo")
 
-        val sriLankaZone =
-            ZoneId.of("Asia/Colombo")
-
-        val formatter =
-            DateTimeFormatter.ofPattern(
-                "dd MMM yyyy, hh:mm a",
-                Locale.ENGLISH
-            )
+        val formatter = DateTimeFormatter.ofPattern(
+            "dd MMM yyyy, hh:mm a",
+            Locale.ENGLISH
+        )
 
         OffsetDateTime
             .parse(value)
-            .atZoneSameInstant(
-                sriLankaZone
-            )
+            .atZoneSameInstant(sriLankaZone)
             .format(formatter)
-
     } catch (_: Exception) {
-
         "-"
     }
 }
 
-
-/*
- * ==============================================================
- * GET FILE NAME
- * ==============================================================
- */
+// ------------------------------------------------------------
+// GET SELECTED FILE NAME
+// ------------------------------------------------------------
 
 private fun getFileName(
     context: android.content.Context,
     uri: Uri
 ): String? {
-
     var fileName: String? = null
 
-    context
-        .contentResolver
+    context.contentResolver
         .query(
             uri,
             null,
@@ -2056,24 +1655,14 @@ private fun getFileName(
             null
         )
         ?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(
+                OpenableColumns.DISPLAY_NAME
+            )
 
-            val nameIndex =
-                cursor.getColumnIndex(
-                    OpenableColumns.DISPLAY_NAME
-                )
-
-            if (
-                nameIndex >= 0 &&
-                cursor.moveToFirst()
-            ) {
-
-                fileName =
-                    cursor.getString(
-                        nameIndex
-                    )
+            if (nameIndex >= 0 && cursor.moveToFirst()) {
+                fileName = cursor.getString(nameIndex)
             }
         }
 
     return fileName
 }
-

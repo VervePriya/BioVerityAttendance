@@ -6,8 +6,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,20 +64,20 @@ import com.bioverity.attendance.data.session.AppSession
 import com.bioverity.attendance.viewmodel.ProfileViewModel
 
 // ============================================================
-// PROFILE COLOUR PALETTE
+// PROFESSIONAL PROFILE COLOURS
 // ============================================================
 
 private val ProfileNavy = Color(0xFF102A43)
-private val ProfileNavyDark = Color(0xFF0B1F33)
-private val ProfileBlue = Color(0xFF2196F3)
-private val ProfileBlueStrong = Color(0xFF1976D2)
-private val ProfileBlueDark = Color(0xFF0D47A1)
-private val ProfileBlueTint = Color(0xFFEAF4FC)
-private val ProfileBlueLight = Color(0xFFD6E9FA)
-private val ProfileTextDark = Color(0xFF183B56)
-private val ProfileTextMuted = Color(0xFF627D98)
-private val ProfileDividerColor = Color(0xFFE3EDF5)
-private val ProfileLogout = Color(0xFF1976D2)
+private val ProfileNavyDark = Color(0xFF091D32)
+private val ProfileBlue = Color(0xFF2563EB)
+private val ProfileBlueDark = Color(0xFF174A9C)
+private val ProfileBlueLight = Color(0xFFEAF2FF)
+private val ProfileBackground = Color(0xFFF3F6FC)
+private val ProfileText = Color(0xFF18324F)
+private val ProfileMuted = Color(0xFF718096)
+private val ProfileDivider = Color(0xFFE7EDF5)
+private val ProfileLogout = Color(0xFFDC3545)
+private val ProfileLogoutDark = Color(0xFFB42332)
 
 // ============================================================
 // PROFILE SCREEN
@@ -87,7 +90,6 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     viewModel: ProfileViewModel = viewModel()
 ) {
-
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val sessionPersonId = AppSession.getPersonId(context)
@@ -104,47 +106,44 @@ fun ProfileScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ProfileBlueTint)
+            .background(ProfileBackground)
     ) {
 
-        // TOP BAR
+        // TOP HEADER
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 10.dp
-                ),
+                .padding(horizontal = 15.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             IconButton(
                 onClick = { onNavigate(0) }
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = ProfileBlueStrong
+                    tint = ProfileNavy
                 )
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Column {
-
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = "Profile",
+                    text = "My Profile",
                     color = ProfileNavy,
-                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "Employee information",
-                    color = ProfileTextMuted,
-                    style = MaterialTheme.typography.bodySmall
+                    text = "Personal and employment information",
+                    color = ProfileMuted,
+                    fontSize = 11.sp
                 )
             }
         }
@@ -152,7 +151,6 @@ fun ProfileScreen(
         // LOADING STATE
 
         if (viewModel.isLoading && employee == null) {
-
             ProfileLoadingState()
             return@Column
         }
@@ -160,29 +158,23 @@ fun ProfileScreen(
         // ERROR STATE
 
         if (viewModel.errorMessage != null && employee == null) {
-
             EmptyProfileState(
                 message = viewModel.errorMessage
                     ?: "Unable to load employee information",
                 onNavigate = onNavigate
             )
-
             return@Column
         }
 
         // NO DATA STATE
 
         if (employee == null) {
-
             EmptyProfileState(
                 message = "Employee information not found",
                 onNavigate = onNavigate
             )
-
             return@Column
         }
-
-        // PROFILE DETAILS
 
         ProfileContent(
             employee = employee,
@@ -200,145 +192,215 @@ private fun ProfileContent(
     employee: Employee,
     onLogout: () -> Unit
 ) {
-
     var showLogoutDialog by remember {
         mutableStateOf(false)
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize()
     ) {
 
-        Spacer(modifier = Modifier.height(18.dp))
+        // SCROLLABLE PROFILE INFORMATION
 
-        // PROFILE HEADER
-
-        ProfileHeaderCard(
-            employee = employee
-        )
-
-        Spacer(modifier = Modifier.height(26.dp))
-
-        // PERSONAL INFORMATION
-
-        ProfileSectionTitle(
-            title = "Personal Information",
-            subtitle = "Your personal contact details"
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ProfileInformationCard {
-
-            ProfileInfoRow(
-                icon = Icons.Default.Person,
-                label = "Employee ID",
-                value = employee.employeeId
-                    ?: "Not available"
-            )
-
-            ProfileDivider()
-
-            ProfileInfoRow(
-                icon = Icons.Default.Email,
-                label = "Email Address",
-                value = employee.email
-                    ?: "Not available"
-            )
-
-            ProfileDivider()
-
-            ProfileInfoRow(
-                icon = Icons.Default.Phone,
-                label = "Phone Number",
-                value = employee.phone
-                    ?: "Not available"
-            )
-        }
-
-        Spacer(modifier = Modifier.height(26.dp))
-
-        // WORK INFORMATION
-
-        ProfileSectionTitle(
-            title = "Work Information",
-            subtitle = "Your employment details"
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ProfileInformationCard {
-
-            ProfileInfoRow(
-                icon = Icons.Default.Work,
-                label = "Position",
-                value = employee.position
-                    ?: "Not available"
-            )
-
-            ProfileDivider()
-
-            ProfileInfoRow(
-                icon = Icons.Default.Business,
-                label = "Department",
-                value = employee.department
-                    ?: "Not available"
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // LOGOUT BUTTON
-
-        Button(
-            onClick = {
-                showLogoutDialog = true
-            },
+        Column(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(15.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ProfileLogout,
-                contentColor = Color.White
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 2.dp
-            )
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 17.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Icon(
-                imageVector = Icons.Default.Logout,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
+            Spacer(modifier = Modifier.height(18.dp))
+
+            ProfileHeaderCard(employee)
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // PERSONAL INFORMATION
+
+            ProfileSectionTitle(
+                title = "Personal Information",
+                subtitle = "Your personal contact details"
             )
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = "Logout",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
+            ProfileInformationCard {
+
+                ProfileInfoRow(
+                    icon = Icons.Default.Person,
+                    label = "Employee ID",
+                    value = employee.employeeId ?: "Not available"
+                )
+
+                ProfileDivider()
+
+                ProfileInfoRow(
+                    icon = Icons.Default.Email,
+                    label = "Email Address",
+                    value = employee.email ?: "Not available"
+                )
+
+                ProfileDivider()
+
+                ProfileInfoRow(
+                    icon = Icons.Default.Phone,
+                    label = "Phone Number",
+                    value = employee.phone ?: "Not available"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(23.dp))
+
+            // WORK INFORMATION
+
+            ProfileSectionTitle(
+                title = "Work Information",
+                subtitle = "Your employment details"
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ProfileInformationCard {
+
+                ProfileInfoRow(
+                    icon = Icons.Default.Work,
+                    label = "Position",
+                    value = employee.position ?: "Not available"
+                )
+
+                ProfileDivider()
+
+                ProfileInfoRow(
+                    icon = Icons.Default.Business,
+                    label = "Department",
+                    value = employee.department ?: "Not available"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
         }
 
-        Spacer(modifier = Modifier.height(30.dp))
+        // ====================================================
+        // FIXED LOGOUT AREA
+        // Always visible, even when profile content is scrolled.
+        // ====================================================
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shadowElevation = 12.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 17.dp,
+                        vertical = 12.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VerifiedUser,
+                        contentDescription = null,
+                        tint = ProfileBlue,
+                        modifier = Modifier.size(17.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(7.dp))
+
+                    Text(
+                        text = "Account & Security",
+                        color = ProfileText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Text(
+                        text = "LOGOUT",
+                        color = ProfileLogout,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        showLogoutDialog = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ProfileLogout,
+                        contentColor = Color.White
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 5.dp,
+                        pressedElevation = 1.dp
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Logout,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(11.dp))
+
+                    Text(
+                        text = "LOG OUT OF ACCOUNT",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        letterSpacing = 0.6.sp
+                    )
+                }
+
+                Text(
+                    text = "You will need to sign in again to access your account.",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = ProfileMuted,
+                    fontSize = 10.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        }
     }
 
-    // LOGOUT CONFIRMATION DIALOG
+    // LOGOUT CONFIRMATION
 
     if (showLogoutDialog) {
-
         AlertDialog(
             onDismissRequest = {
                 showLogoutDialog = false
             },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFFFFE9EB)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Logout,
+                        contentDescription = null,
+                        tint = ProfileLogout,
+                        modifier = Modifier.size(27.dp)
+                    )
+                }
+            },
             title = {
-
                 Text(
                     text = "Confirm Logout",
                     color = ProfileNavy,
@@ -346,44 +408,51 @@ private fun ProfileContent(
                 )
             },
             text = {
-
                 Text(
-                    text = "Are you sure you want to log out of your account?",
-                    color = ProfileTextMuted
+                    text = "Are you sure you want to log out of your BioVerity account?",
+                    color = ProfileMuted,
+                    fontSize = 14.sp
                 )
             },
             confirmButton = {
-
-                TextButton(
+                Button(
                     onClick = {
                         showLogoutDialog = false
                         onLogout()
-                    }
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ProfileLogout
+                    )
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.Logout,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     Text(
-                        text = "Logout",
-                        color = ProfileLogout,
+                        text = "Yes, Logout",
                         fontWeight = FontWeight.Bold
                     )
                 }
             },
             dismissButton = {
-
                 TextButton(
                     onClick = {
                         showLogoutDialog = false
                     }
                 ) {
-
                     Text(
                         text = "Cancel",
-                        color = ProfileBlueStrong
+                        color = ProfileBlue
                     )
                 }
             },
             containerColor = Color.White,
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(22.dp)
         )
     }
 }
@@ -396,10 +465,9 @@ private fun ProfileContent(
 private fun ProfileHeaderCard(
     employee: Employee
 ) {
-
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(25.dp),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 5.dp
         ),
@@ -407,28 +475,52 @@ private fun ProfileHeaderCard(
             containerColor = ProfileNavy
         )
     ) {
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.horizontalGradient(
+                    Brush.linearGradient(
                         colors = listOf(
                             ProfileNavyDark,
                             ProfileNavy,
                             ProfileBlueDark,
-                            ProfileBlueStrong
+                            ProfileBlue
                         )
                     )
                 )
         ) {
+            // DECORATIVE BACKGROUND CIRCLES
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 18.dp, end = 18.dp)
+                    .size(105.dp)
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = CircleShape
+                    )
+            )
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 25.dp, bottom = 20.dp)
+                    .size(65.dp)
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = CircleShape
+                    )
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         horizontal = 20.dp,
-                        vertical = 28.dp
+                        vertical = 27.dp
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -438,12 +530,12 @@ private fun ProfileHeaderCard(
                     imageUrl = employee.imageUrl
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(17.dp))
 
                 Text(
                     text = employee.name,
                     color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -453,8 +545,8 @@ private fun ProfileHeaderCard(
 
                 Text(
                     text = employee.position ?: "Employee",
-                    color = Color(0xFFD6E9FA),
-                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(0xFFD9E8FF),
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
 
@@ -463,23 +555,21 @@ private fun ProfileHeaderCard(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(50.dp),
-                        color = Color.White.copy(alpha = 0.15f),
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.14f),
                         modifier = Modifier.border(
                             width = 1.dp,
                             color = Color.White.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(50.dp)
+                            shape = CircleShape
                         )
                     ) {
-
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = 16.dp,
+                                horizontal = 17.dp,
                                 vertical = 9.dp
                             ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-
                             Icon(
                                 imageVector = Icons.Default.Business,
                                 contentDescription = null,
@@ -492,10 +582,42 @@ private fun ProfileHeaderCard(
                             Text(
                                 text = employee.employeeId,
                                 color = Color.White,
-                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(17.dp))
+
+                Surface(
+                    color = Color.White.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(9.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 7.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VerifiedUser,
+                            contentDescription = null,
+                            tint = Color(0xFFB9E4FF),
+                            modifier = Modifier.size(15.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
+                        Text(
+                            text = "BIOVERITY EMPLOYEE",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        )
                     }
                 }
             }
@@ -512,13 +634,12 @@ private fun ProfilePhoto(
     name: String,
     imageUrl: String?
 ) {
-
     Box(
         modifier = Modifier
-            .size(122.dp)
+            .size(124.dp)
             .border(
                 width = 3.dp,
-                color = Color.White.copy(alpha = 0.85f),
+                color = Color.White.copy(alpha = 0.9f),
                 shape = CircleShape
             )
             .padding(5.dp)
@@ -526,19 +647,16 @@ private fun ProfilePhoto(
             .background(ProfileBlueLight),
         contentAlignment = Alignment.Center
     ) {
-
         if (!imageUrl.isNullOrBlank()) {
-
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "$name profile photo",
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
             )
-
         } else {
-
             Icon(
                 imageVector = Icons.Default.Person,
                 contentDescription = "$name profile photo",
@@ -558,24 +676,21 @@ private fun ProfileSectionTitle(
     title: String,
     subtitle: String
 ) {
-
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-
         Text(
             text = title,
             color = ProfileNavy,
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(3.dp))
-
         Text(
             text = subtitle,
-            color = ProfileTextMuted,
-            style = MaterialTheme.typography.bodySmall
+            color = ProfileMuted,
+            fontSize = 12.sp
         )
     }
 }
@@ -586,10 +701,8 @@ private fun ProfileSectionTitle(
 
 @Composable
 private fun ProfileInformationCard(
-    content: @Composable
-    androidx.compose.foundation.layout.ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -600,7 +713,6 @@ private fun ProfileInformationCard(
             defaultElevation = 2.dp
         )
     ) {
-
         Column(
             modifier = Modifier.padding(
                 horizontal = 16.dp,
@@ -621,49 +733,44 @@ private fun ProfileInfoRow(
     label: String,
     value: String
 ) {
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(45.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(ProfileBlueTint),
+                .background(ProfileBlueLight),
             contentAlignment = Alignment.Center
         ) {
-
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(21.dp),
-                tint = ProfileBlueStrong
+                tint = ProfileBlueDark
             )
         }
 
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(13.dp))
 
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-
             Text(
                 text = label,
-                color = ProfileTextMuted,
-                style = MaterialTheme.typography.labelMedium,
+                color = ProfileMuted,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
-
             Text(
                 text = value,
-                color = ProfileTextDark,
-                style = MaterialTheme.typography.bodyLarge,
+                color = ProfileText,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -678,12 +785,11 @@ private fun ProfileInfoRow(
 
 @Composable
 private fun ProfileDivider() {
-
     Spacer(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(ProfileDividerColor)
+            .background(ProfileDivider)
     )
 }
 
@@ -693,20 +799,17 @@ private fun ProfileDivider() {
 
 @Composable
 private fun ProfileLoadingState() {
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ProfileBlueTint),
+            .background(ProfileBackground),
         contentAlignment = Alignment.Center
     ) {
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             CircularProgressIndicator(
-                color = ProfileBlueStrong,
+                color = ProfileBlue,
                 strokeWidth = 3.dp
             )
 
@@ -714,8 +817,8 @@ private fun ProfileLoadingState() {
 
             Text(
                 text = "Loading employee information...",
-                color = ProfileTextMuted,
-                fontSize = 14.sp,
+                color = ProfileMuted,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -731,24 +834,21 @@ private fun EmptyProfileState(
     message: String,
     onNavigate: (Int) -> Unit
 ) {
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ProfileBlueTint)
-            .padding(32.dp),
+            .background(ProfileBackground)
+            .padding(30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-
         Box(
             modifier = Modifier
-                .size(84.dp)
+                .size(85.dp)
                 .clip(CircleShape)
                 .background(ProfileBlueLight),
             contentAlignment = Alignment.Center
         ) {
-
             Icon(
                 imageVector = Icons.Default.Person,
                 contentDescription = null,
@@ -761,42 +861,29 @@ private fun EmptyProfileState(
 
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = ProfileTextDark,
+            fontSize = 15.sp,
+            color = ProfileText,
             fontWeight = FontWeight.Medium
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Surface(
+        Button(
             onClick = { onNavigate(0) },
-            shape = RoundedCornerShape(14.dp),
-            color = ProfileBlueStrong
+            shape = RoundedCornerShape(13.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ProfileBlue
+            )
         ) {
+            Icon(
+                imageVector = Icons.Default.ArrowBack,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
 
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = 20.dp,
-                    vertical = 12.dp
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Spacer(modifier = Modifier.width(8.dp))
 
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text(
-                    text = "Back to Home",
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            Text("Back to Home")
         }
     }
 }

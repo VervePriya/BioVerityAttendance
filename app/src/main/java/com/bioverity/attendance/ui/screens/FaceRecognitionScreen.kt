@@ -21,6 +21,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +49,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -947,711 +953,415 @@ fun FaceRecognitionScreen(
 
 
     // ============================================================
-    // UI
+    // CALM, PROFESSIONAL UI
     // ============================================================
 
+    val screenBackground = Color(0xFFF4F7FC)
+    val primaryBlue = Color(0xFF2855A6)
+    val darkNavy = Color(0xFF18345B)
+    val mutedText = Color(0xFF64748B)
+    val softBlue = Color(0xFFEAF1FC)
+
     Scaffold(
-
+        containerColor = screenBackground,
         topBar = {
-
             TopAppBar(
-
                 title = {
-                    Text(
-                        "Face Verification"
-                    )
-                },
-
-                navigationIcon = {
-
-                    IconButton(
-                        onClick = onBack
-                    ) {
-
-                        Icon(
-
-                            imageVector =
-                                Icons.AutoMirrored
-                                    .Filled.ArrowBack,
-
-                            contentDescription =
-                                "Back"
+                    Column {
+                        Text(
+                            text = "Face Verification",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = darkNavy
+                        )
+                        Text(
+                            text = "Secure attendance",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = mutedText
                         )
                     }
-                }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = darkNavy
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White,
+                    titleContentColor = darkNavy,
+                    navigationIconContentColor = darkNavy
+                )
             )
         }
-
     ) { paddingValues ->
 
-
         if (!hasCameraPermission) {
-
-
             Column(
-
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(
-                            paddingValues
-                        ),
-
-                horizontalAlignment =
-                    Alignment.CenterHorizontally,
-
-                verticalArrangement =
-                    Arrangement.Center
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(screenBackground)
+                    .padding(paddingValues)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-
-
-                Text(
-                    "Camera permission is required"
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(16.dp)
-                )
-
-
-                Button(
-
-                    onClick = {
-
-                        permissionLauncher
-                            .launch(
-                                Manifest.permission.CAMERA
-                            )
-                    }
-
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-
-                    Text(
-                        "Allow Camera"
-                    )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Camera access needed",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = darkNavy
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Allow camera access to verify your identity and record attendance securely.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = mutedText
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(
+                            onClick = {
+                                permissionLauncher.launch(Manifest.permission.CAMERA)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = primaryBlue
+                            )
+                        ) {
+                            Text("Allow Camera")
+                        }
+                    }
                 }
             }
-
-
         } else {
-
-
             Column(
-
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(
-                            paddingValues
-                        )
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(screenBackground)
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-
-
-                // ============================================================
-                // CAMERA
-                // ============================================================
-
-                Box(
-
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
+                Column(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
+                    Text(
+                        text = "Ready when you are",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = darkNavy
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "Look at the camera and keep your face within the frame.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mutedText
+                    )
+                }
 
-
+                // Camera preview
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(darkNavy)
+                        .border(
+                            width = 1.dp,
+                            color = Color(0xFFDCE5F2),
+                            shape = RoundedCornerShape(26.dp)
+                        )
+                ) {
                     AndroidView(
-
-                        modifier =
-                            Modifier.fillMaxSize(),
-
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(26.dp)),
                         factory = { ctx ->
-
-
-                            val previewView =
-                                PreviewView(ctx)
-
-
+                            val previewView = PreviewView(ctx)
                             val cameraProviderFuture =
-                                ProcessCameraProvider
-                                    .getInstance(ctx)
+                                ProcessCameraProvider.getInstance(ctx)
 
+                            cameraProviderFuture.addListener(
+                                {
+                                    val cameraProvider = cameraProviderFuture.get()
 
-                            cameraProviderFuture
-                                .addListener(
-
-                                    {
-
-
-                                        val cameraProvider =
-                                            cameraProviderFuture
-                                                .get()
-
-
-                                        val preview =
-                                            Preview
-                                                .Builder()
-                                                .build()
-                                                .also {
-
-                                                    it.surfaceProvider =
-                                                        previewView
-                                                            .surfaceProvider
-                                                }
-
-
-                                        val faceDetector =
-                                            FaceDetection
-                                                .getClient(
-
-                                                    FaceDetectorOptions
-                                                        .Builder()
-
-                                                        .setPerformanceMode(
-
-                                                            FaceDetectorOptions
-                                                                .PERFORMANCE_MODE_FAST
-                                                        )
-
-                                                        .setLandmarkMode(
-
-                                                            FaceDetectorOptions
-                                                                .LANDMARK_MODE_NONE
-                                                        )
-
-                                                        .setClassificationMode(
-
-                                                            FaceDetectorOptions
-                                                                .CLASSIFICATION_MODE_NONE
-                                                        )
-
-                                                        .build()
-                                                )
-
-
-                                        val imageAnalyzer =
-                                            ImageAnalysis
-                                                .Builder()
-
-                                                .setBackpressureStrategy(
-
-                                                    ImageAnalysis
-                                                        .STRATEGY_KEEP_ONLY_LATEST
-                                                )
-
-                                                .build()
-
-
-                                        imageAnalyzer
-                                            .setAnalyzer(
-
-                                                cameraExecutor
-
-                                            ) { imageProxy ->
-
-
-                                                processCameraFrame(
-
-                                                    imageProxy =
-                                                        imageProxy,
-
-                                                    faceDetector =
-                                                        faceDetector,
-
-                                                    onFaceCount = {
-
-                                                        faceCount =
-                                                            it
-                                                    },
-
-                                                    onJpegAvailable = {
-
-                                                        latestJpeg =
-                                                            it
-                                                    },
-
-                                                    onStatus = {
-
-                                                        statusText =
-                                                            it
-                                                    }
-                                                )
-                                            }
-
-
-                                        try {
-
-
-                                            cameraProvider
-                                                .unbindAll()
-
-
-                                            cameraProvider
-                                                .bindToLifecycle(
-
-                                                    lifecycleOwner,
-
-                                                    CameraSelector
-                                                        .DEFAULT_FRONT_CAMERA,
-
-                                                    preview,
-
-                                                    imageAnalyzer
-                                                )
-
-
-                                        } catch (e: Exception) {
-
-
-                                            println(
-
-                                                "CAMERA ERROR: " +
-                                                        e.message
-                                            )
+                                    val preview = Preview.Builder()
+                                        .build()
+                                        .also {
+                                            it.surfaceProvider = previewView.surfaceProvider
                                         }
 
-                                    },
+                                    val faceDetector = FaceDetection.getClient(
+                                        FaceDetectorOptions.Builder()
+                                            .setPerformanceMode(
+                                                FaceDetectorOptions.PERFORMANCE_MODE_FAST
+                                            )
+                                            .setLandmarkMode(
+                                                FaceDetectorOptions.LANDMARK_MODE_NONE
+                                            )
+                                            .setClassificationMode(
+                                                FaceDetectorOptions.CLASSIFICATION_MODE_NONE
+                                            )
+                                            .build()
+                                    )
 
-                                    ContextCompat
-                                        .getMainExecutor(ctx)
-                                )
+                                    val imageAnalyzer = ImageAnalysis.Builder()
+                                        .setBackpressureStrategy(
+                                            ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                                        )
+                                        .build()
 
+                                    imageAnalyzer.setAnalyzer(cameraExecutor) { imageProxy ->
+                                        processCameraFrame(
+                                            imageProxy = imageProxy,
+                                            faceDetector = faceDetector,
+                                            onFaceCount = { faceCount = it },
+                                            onJpegAvailable = { latestJpeg = it },
+                                            onStatus = { statusText = it }
+                                        )
+                                    }
 
+                                    try {
+                                        cameraProvider.unbindAll()
+                                        cameraProvider.bindToLifecycle(
+                                            lifecycleOwner,
+                                            CameraSelector.DEFAULT_FRONT_CAMERA,
+                                            preview,
+                                            imageAnalyzer
+                                        )
+                                    } catch (e: Exception) {
+                                        println("CAMERA ERROR: ${e.message}")
+                                    }
+                                },
+                                ContextCompat.getMainExecutor(ctx)
+                            )
                             previewView
                         }
                     )
 
-
-                    // ========================================================
-                    // FACE STATUS
-                    // ========================================================
-
+                    // Soft status pill over the camera
                     Box(
-
-                        modifier =
-                            Modifier
-                                .align(
-                                    Alignment.TopCenter
-                                )
-                                .padding(16.dp)
-                                .background(
-
-                                    Color.Black.copy(
-                                        alpha = 0.65f
-                                    ),
-
-                                    RoundedCornerShape(
-                                        12.dp
-                                    )
-                                )
-                                .padding(
-
-                                    horizontal = 16.dp,
-
-                                    vertical = 10.dp
-                                )
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(14.dp)
+                            .background(
+                                color = Color.White.copy(alpha = 0.94f),
+                                shape = RoundedCornerShape(50.dp)
+                            )
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
                     ) {
-
-
                         Text(
-
-                            text =
-                                statusText,
-
-                            color =
-                                Color.White
+                            text = statusText,
+                            color = darkNavy,
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
+
+                    Text(
+                        text = "Position your face in the centre",
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp)
+                            .background(
+                                color = darkNavy.copy(alpha = 0.72f),
+                                shape = RoundedCornerShape(50.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
 
-
-                // ============================================================
-                // RESULT + ATTENDANCE ACTIONS
-                // ============================================================
-
-                Column(
-
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-
-                    horizontalAlignment =
-                        Alignment.CenterHorizontally
+                // Result and attendance actions
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-
-
-                    // ========================================================
-                    // RECOGNITION RESULT
-                    // ========================================================
-
-                    if (
-                        resultText.isNotEmpty()
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-
-
-                        Text(
-
-                            text =
-                                resultText,
-
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .titleMedium
-                        )
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(16.dp)
-                        )
-                    }
-
-
-                    // ========================================================
-                    // VERIFIED EMPLOYEE
-                    // ========================================================
-
-                    if (
-                        recognizedPersonId != null &&
-                        recognizedPersonName != null
-                    ) {
-
-
-                        Text(
-
-                            text =
-                                "Attendance for " +
-                                        recognizedPersonName,
-
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .titleMedium
-                        )
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(12.dp)
-                        )
-
-
-                        when {
-
-
-                            // =================================================
-                            // CHECK IN
-                            // =================================================
-
-                            todayAttendance.checkIn == null -> {
-
-
-                                if (
-                                    todayWorkPlan
-                                        .isNotBlank()
-                                ) {
-
-
-                                    Text(
-
-                                        text =
-                                            "Today's Work Plan",
-
-                                        style =
-                                            MaterialTheme
-                                                .typography
-                                                .labelLarge,
-
-                                        color =
-                                            MaterialTheme
-                                                .colorScheme
-                                                .primary
-                                    )
-
-
-                                    Spacer(
-                                        modifier =
-                                            Modifier.height(4.dp)
-                                    )
-
-
-                                    Text(
-
-                                        text =
-                                            todayWorkPlan,
-
-                                        style =
-                                            MaterialTheme
-                                                .typography
-                                                .bodyMedium
-                                    )
-
-
-                                    Spacer(
-                                        modifier =
-                                            Modifier.height(12.dp)
-                                    )
+                        if (resultText.isNotEmpty()) {
+                            Text(
+                                text = resultText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (recognizedPersonId != null) {
+                                    Color(0xFF24734A)
+                                } else {
+                                    darkNavy
                                 }
-
-
-                                Button(
-
-                                    onClick = {
-
-                                        saveAttendance(
-                                            "CHECK_IN"
-                                        )
-                                    },
-
-                                    enabled =
-                                        attendanceMessage
-                                            .isEmpty() ||
-                                                !attendanceMessage
-                                                    .contains(
-                                                        "Saving"
-                                                    ),
-
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(52.dp)
-
-                                ) {
-
-
-                                    Text(
-                                        "Check In"
-                                    )
-                                }
-                            }
-
-
-                            // =================================================
-                            // CHECK OUT
-                            // =================================================
-
-                            todayAttendance
-                                .checkOut == null -> {
-
-
-                                Text(
-
-                                    text =
-                                        "Checked in at " +
-                                                todayAttendance
-                                                    .checkIn,
-
-                                    style =
-                                        MaterialTheme
-                                            .typography
-                                            .bodyLarge
-                                )
-
-
-                                Spacer(
-                                    modifier =
-                                        Modifier.height(16.dp)
-                                )
-
-
-                                // =================================================
-                                // TODAY'S WORK NOTE
-                                // =================================================
-
-                                OutlinedTextField(
-
-                                    value =
-                                        todayCheckoutNote,
-
-                                    onValueChange = {
-
-                                        attendanceViewModel
-                                            .setTodayCheckoutNote(
-                                                it
-                                            )
-                                    },
-
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth(),
-
-                                    label = {
-
-                                        Text(
-                                            "Today's Work Note (Optional)"
-                                        )
-                                    },
-
-                                    placeholder = {
-
-                                        Text(
-                                            "Enter a note about today's completed work"
-                                        )
-                                    },
-
-                                    minLines = 3,
-
-                                    maxLines = 5
-                                )
-
-
-                                Spacer(
-                                    modifier =
-                                        Modifier.height(12.dp)
-                                )
-
-
-                                OutlinedButton(
-
-                                    onClick = {
-
-                                        saveAttendance(
-                                            "CHECK_OUT"
-                                        )
-                                    },
-
-                                    enabled =
-                                        attendanceMessage
-                                            .isEmpty() ||
-                                                !attendanceMessage
-                                                    .contains(
-                                                        "Saving"
-                                                    ),
-
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(52.dp)
-
-                                ) {
-
-
-                                    Text(
-                                        "Check Out"
-                                    )
-                                }
-                            }
-
-
-                            // =================================================
-                            // COMPLETED
-                            // =================================================
-
-                            else -> {
-
-
-                                Text(
-
-                                    text =
-                                        "Today's attendance completed",
-
-                                    style =
-                                        MaterialTheme
-                                            .typography
-                                            .titleMedium
-                                )
-
-
-                                Spacer(
-                                    modifier =
-                                        Modifier.height(8.dp)
-                                )
-
-
-                                Text(
-
-                                    text =
-                                        "Check In: " +
-                                                todayAttendance
-                                                    .checkIn
-                                )
-
-
-                                Text(
-
-                                    text =
-                                        "Check Out: " +
-                                                todayAttendance
-                                                    .checkOut
-                                )
-
-
-                                Text(
-
-                                    text =
-                                        "Hours: " +
-                                                todayAttendance
-                                                    .workingHours
-                                )
-                            }
+                            )
                         }
-
-
-                        // ========================================================
-                        // ATTENDANCE MESSAGE
-                        // ========================================================
 
                         if (
-                            attendanceMessage
-                                .isNotEmpty()
+                            recognizedPersonId != null &&
+                            recognizedPersonName != null
                         ) {
-
-
-                            Spacer(
-                                modifier =
-                                    Modifier.height(12.dp)
-                            )
-
-
                             Text(
-
-                                text =
-                                    attendanceMessage,
-
-                                style =
-                                    MaterialTheme
-                                        .typography
-                                        .bodyMedium
+                                text = "Attendance for $recognizedPersonName",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = darkNavy
                             )
+
+                            when {
+                                todayAttendance.checkIn == null -> {
+                                    if (todayWorkPlan.isNotBlank()) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(
+                                                    softBlue,
+                                                    RoundedCornerShape(14.dp)
+                                                )
+                                                .padding(12.dp)
+                                        ) {
+                                            Text(
+                                                text = "Today's Work Plan",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = primaryBlue
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = todayWorkPlan,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = darkNavy
+                                            )
+                                        }
+                                    }
+
+                                    Button(
+                                        onClick = { saveAttendance("CHECK_IN") },
+                                        enabled = attendanceMessage.isEmpty() ||
+                                                !attendanceMessage.contains("Saving"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(52.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = primaryBlue
+                                        )
+                                    ) {
+                                        Text(
+                                            if (attendanceMessage.contains("Saving")) {
+                                                "Please wait..."
+                                            } else {
+                                                "Confirm Check In"
+                                            }
+                                        )
+                                    }
+                                }
+
+                                todayAttendance.checkOut == null -> {
+                                    Text(
+                                        text = "Checked in at ${todayAttendance.checkIn}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = mutedText
+                                    )
+
+                                    OutlinedTextField(
+                                        value = todayCheckoutNote,
+                                        onValueChange = {
+                                            attendanceViewModel.setTodayCheckoutNote(it)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text("Today's Work Note (Optional)") },
+                                        placeholder = {
+                                            Text("Add a short note about your completed work")
+                                        },
+                                        minLines = 2,
+                                        maxLines = 4,
+                                        shape = RoundedCornerShape(16.dp)
+                                    )
+
+                                    OutlinedButton(
+                                        onClick = { saveAttendance("CHECK_OUT") },
+                                        enabled = attendanceMessage.isEmpty() ||
+                                                !attendanceMessage.contains("Saving"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(52.dp),
+                                        shape = RoundedCornerShape(16.dp)
+                                    ) {
+                                        Text(
+                                            if (attendanceMessage.contains("Saving")) {
+                                                "Please wait..."
+                                            } else {
+                                                "Confirm Check Out"
+                                            },
+                                            color = primaryBlue
+                                        )
+                                    }
+                                }
+
+                                else -> {
+                                    Text(
+                                        text = "Today's attendance is complete",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFF24734A)
+                                    )
+                                    Text(
+                                        text = "Check In: ${todayAttendance.checkIn}\n" +
+                                                "Check Out: ${todayAttendance.checkOut}\n" +
+                                                "Working Hours: ${todayAttendance.workingHours}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = darkNavy
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = "Identity check",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = darkNavy
+                            )
+                            Text(
+                                text = "Once one face is detected, you can verify your employee identity.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = mutedText
+                            )
+                            Button(
+                                onClick = { verifyEmployee() },
+                                enabled = !isVerifying && faceCount == 1,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = primaryBlue
+                                )
+                            ) {
+                                Text(
+                                    if (isVerifying) "Verifying..." else "Verify Employee"
+                                )
+                            }
                         }
 
-
-                    } else {
-
-
-                        // ========================================================
-                        // VERIFY EMPLOYEE BUTTON
-                        // ========================================================
-
-                        Button(
-
-                            onClick = {
-
-                                verifyEmployee()
-                            },
-
-                            enabled =
-                                !isVerifying &&
-                                        faceCount == 1,
-
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-
-                        ) {
-
-
+                        if (attendanceMessage.isNotEmpty()) {
                             Text(
-
-                                if (isVerifying)
-                                    "Verifying..."
-                                else
-                                    "Verify Employee"
+                                text = attendanceMessage,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (
+                                    attendanceMessage.startsWith("✓")
+                                ) {
+                                    Color(0xFF24734A)
+                                } else {
+                                    Color(0xFFB54747)
+                                }
                             )
                         }
                     }

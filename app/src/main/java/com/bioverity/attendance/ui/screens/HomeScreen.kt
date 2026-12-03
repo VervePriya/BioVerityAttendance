@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Dashboard
 
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -32,6 +35,8 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,25 +53,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
-import com.bioverity.attendance.ui.components.AttendanceStatusCard
+import com.bioverity.attendance.R
 import com.bioverity.attendance.ui.components.BottomNavigationBar
 import com.bioverity.attendance.ui.components.RecentAttendanceItem
 import com.bioverity.attendance.ui.theme.Background
 import com.bioverity.attendance.ui.theme.CardWhite
+import com.bioverity.attendance.ui.theme.Navy
+import com.bioverity.attendance.ui.theme.NavyDark
 import com.bioverity.attendance.ui.theme.Success
 import com.bioverity.attendance.ui.theme.SuccessLight
 import com.bioverity.attendance.ui.theme.TextPrimary
 import com.bioverity.attendance.ui.theme.TextSecondary
 import com.bioverity.attendance.ui.theme.Teal
 import com.bioverity.attendance.ui.theme.TealLight
+
 import com.bioverity.attendance.viewmodel.AttendanceOverview
 import com.bioverity.attendance.viewmodel.AttendanceViewModel
 import com.bioverity.attendance.viewmodel.LocationUiState
@@ -84,8 +97,12 @@ private val DashboardDateFormatter =
 private val DashboardTimeFormatter =
     DateTimeFormatter.ofPattern("hh:mm:ss a")
 
-// Primary blue used throughout the Home screen
-private val PrimaryBlue = Color(0xFF2196F3)
+// Corporate colour palette used throughout the Home screen
+private val PrimaryBlue = Color(0xFF2563EB)
+private val NavyBlue = Color(0xFF102C63)
+private val NavyDeep = Color(0xFF071A4A)
+private val SurfaceSoft = Color(0xFFF4F7FD)
+private val BorderSoft = Color(0xFFE5EBF5)
 
 @Composable
 fun HomeScreen(
@@ -140,7 +157,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Background)
+                .background(SurfaceSoft)
         ) {
 
             Column(
@@ -150,143 +167,241 @@ fun HomeScreen(
             ) {
 
                 // -------------------------------------------------
+                // PREMIUM CORPORATE HEADER
                 // -------------------------------------------------
-                // ENTERPRISE BIOVERITY HEADER
-                // -------------------------------------------------
+                val headerShape = RoundedCornerShape(
+                    bottomStart = 30.dp,
+                    bottomEnd = 30.dp
+                )
 
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CardWhite)
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
+                        .clip(headerShape)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+//                                    Color(0xFF2463C9),
+//                                    Color(0xFF16469B),
+                                    Color(0xFF09245E),
+                                    NavyDark
+                                )
+                            )
+                        )
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "BIOVERITY",
-                                color = PrimaryBlue,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.8.sp
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "ATTENDANCE MANAGEMENT",
-                                color = TextSecondary,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 1.1.sp
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onNotificationsClick,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(Background)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsNone,
-                                contentDescription = "Notifications",
-                                tint = PrimaryBlue,
-                                modifier = Modifier.size(23.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(62.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEAF1FB))
-                                .padding(3.dp)
-                        ) {
-                            EmployeeAvatar(
-                                name = employee.name,
-                                imageUrl = employee.imageUrl,
-                                size = 56
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(13.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = getGreeting(currentDateTime),
-                                color = TextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = employee.name.ifBlank { "Employee" },
-                                color = TextPrimary,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "Welcome to your workspace",
-                                color = TextSecondary,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
+                    // Subtle decorative highlights add depth without
+                    // competing with the employee information.
+                    Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFF3F6FA))
-                            .padding(horizontal = 13.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .height(285.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = "Date",
-                            tint = PrimaryBlue,
-                            modifier = Modifier.size(20.dp)
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.045f),
+                            radius = size.width * 0.42f,
+                            center = androidx.compose.ui.geometry.Offset(
+                                size.width * 0.98f,
+                                size.height * 0.08f
+                            )
                         )
-                        Spacer(modifier = Modifier.width(9.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = currentDateTime.format(DashboardDateFormatter),
-                                color = TextPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                        drawCircle(
+                            color = Color(0xFF62A5FF).copy(alpha = 0.07f),
+                            radius = size.width * 0.30f,
+                            center = androidx.compose.ui.geometry.Offset(
+                                size.width * 0.02f,
+                                size.height * 0.76f
                             )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "Sri Lanka • Today",
-                                color = TextSecondary,
-                                fontSize = 10.sp
-                            )
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 18.dp)
+                    ) {
+                        // Brand row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(13.dp))
+                                        .background(Color.White.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Verified,
+                                        contentDescription = "BioVerity",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(11.dp))
+                                Column {
+                                    Text(
+                                        text = "BioVerity",
+                                        color = Color.White,
+                                        fontSize = 21.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-0.45).sp
+                                    )
+                                    Text(
+                                        text = "ATTENDANCE MANAGEMENT",
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 1.25.sp
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onNotificationsClick,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.13f))
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsNone,
+                                    contentDescription = "Notifications",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp)
+                                )
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "LOCAL TIME",
-                                color = TextSecondary,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.7.sp
+
+                        Spacer(modifier = Modifier.height(23.dp))
+
+                        // Employee greeting and profile
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "EMPLOYEE PORTAL",
+                                    color = Color(0xFFBBD2FF),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp
+                                )
+                                Spacer(modifier = Modifier.height(7.dp))
+                                Text(
+                                    text = getGreeting(currentDateTime).uppercase(),
+                                    color = Color(0xFFBBD2FF),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.15.sp
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = employee.name.ifBlank { "Employee" },
+                                    color = Color.White,
+                                    fontSize = 25.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.45).sp,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Text(
+                                    text = "Welcome back to your workspace",
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Normal
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(82.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.20f))
+                                    .padding(3.dp)
+                            ) {
+                                EmployeeAvatar(
+                                    name = employee.name,
+                                    imageUrl = employee.imageUrl,
+                                    size = 76
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(21.dp))
+
+                        // Date and live local time panel
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(Color.White.copy(alpha = 0.115f))
+                                .padding(horizontal = 13.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(35.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.13f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = "Date",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = currentDateTime.format(DashboardDateFormatter),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = "Sri Lanka Standard Time",
+                                    color = Color.White.copy(alpha = 0.70f),
+                                    fontSize = 9.sp
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(29.dp)
+                                    .background(Color.White.copy(alpha = 0.22f))
                             )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = currentDateTime.format(DashboardTimeFormatter),
-                                color = PrimaryBlue,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Spacer(modifier = Modifier.width(11.dp))
+                            Column(
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text(
+                                    text = "LOCAL TIME",
+                                    color = Color.White.copy(alpha = 0.68f),
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = currentDateTime.format(DashboardTimeFormatter),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -297,38 +412,125 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
+                        .padding(horizontal = 16.dp)
                 ) {
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                    Text(
-                        text = "Staff Attendance",
-                        color = TextPrimary,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(21.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = CardWhite
+                        ),
+                        elevation = CardDefaults.cardElevation(
+                            defaultElevation = 2.dp
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(17.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0xFFEAF1FF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Dashboard,
+                                        contentDescription = "Workspace",
+                                        tint = PrimaryBlue,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
-                    Text(
-                        text = "Manage your attendance and view today's status.",
-                        color = TextSecondary,
-                        fontSize = 13.sp
-                    )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Your Workspace",
+                                        color = TextPrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-0.3).sp
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = "Everything you need, in one place",
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
 
-                    Spacer(modifier = Modifier.height(15.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color(0xFFE8F7EF))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "LIVE",
+                                        color = Color(0xFF16834A),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color(0xFFEAF1FF),
+                                                Color(0xFFF2F6FF)
+                                            )
+                                        )
+                                    )
+                                    .padding(horizontal = 13.dp, vertical = 12.dp)
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Stay organised. Stay productive.",
+                                        color = NavyDeep,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Monitor attendance, verify your work location, " +
+                                                "and keep track of your monthly progress.",
+                                        color = Color(0xFF61718C),
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // TODAY'S ATTENDANCE
 
-                    AttendanceStatusCard(
+                    HomeAttendanceCard(
                         attendance = attendance,
-                        onMarkAttendance = {
-                            onNavigate(1)
-                        }
+                        onOpenAttendance = { onNavigate(1) }
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // WORK LOCATION
 
@@ -358,7 +560,7 @@ fun HomeScreen(
                         }
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // MONTHLY ATTENDANCE
 
@@ -373,7 +575,7 @@ fun HomeScreen(
                         overview = attendanceOverview
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // LEAVE MANAGEMENT
 
@@ -390,7 +592,7 @@ fun HomeScreen(
                         }
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // AI ASSISTANT
 
@@ -405,7 +607,7 @@ fun HomeScreen(
                         onClick = onGeminiClick
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(17.dp))
 
                     // RECENT ACTIVITY
 
@@ -419,7 +621,7 @@ fun HomeScreen(
                             Text(
                                 text = "Recent Activity",
                                 color = TextPrimary,
-                                fontSize = 17.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
@@ -469,6 +671,165 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+// =============================================================
+// HOME ATTENDANCE CARD — MATCHES THE ATTENDANCE SCREEN
+// =============================================================
+
+@Composable
+private fun HomeAttendanceCard(
+    attendance: com.bioverity.attendance.data.model.AttendanceRecord,
+    onOpenAttendance: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = NavyBlue),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "TODAY'S ATTENDANCE",
+                        color = Color.White.copy(alpha = 0.78f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = attendance.status,
+                        color = Color.White,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Verified,
+                        contentDescription = "Attendance status",
+                        tint = Color.White,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HomeAttendanceTime(
+                    title = "CHECK IN",
+                    value = attendance.checkIn ?: "--:--",
+                    modifier = Modifier.weight(1f)
+                )
+                HomeAttendanceTime(
+                    title = "CHECK OUT",
+                    value = attendance.checkOut ?: "--:--",
+                    modifier = Modifier.weight(1f)
+                )
+                HomeAttendanceTime(
+                    title = "WORKING HOURS",
+                    value = attendance.workingHours,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Short By",
+                    color = Color.White.copy(alpha = 0.76f),
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = attendance.shortBy,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(17.dp))
+
+            Button(
+                onClick = onOpenAttendance,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = NavyBlue
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 2.dp
+                )
+            ) {
+                Text(
+                    text = "Open Attendance",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeAttendanceTime(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.13f))
+            .padding(horizontal = 9.dp, vertical = 11.dp)
+    ) {
+        Text(
+            text = title,
+            color = Color.White.copy(alpha = 0.76f),
+            fontSize = 8.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.35.sp,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = value,
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 
@@ -537,16 +898,15 @@ private fun SectionHeader(
         Text(
             text = title,
             color = TextPrimary,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.2).sp
         )
-
-        Spacer(modifier = Modifier.height(3.dp))
-
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = subtitle,
             color = TextSecondary,
-            fontSize = 12.sp
+            fontSize = 11.sp
         )
     }
 }
@@ -561,150 +921,124 @@ private fun MonthlyAttendanceCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-
+        Column(Modifier.fillMaxWidth().padding(17.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                Column {
-                    Text(
-                        text = "Attendance Rate",
-                        color = TextSecondary,
-                        fontSize = 13.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "${overview.attendanceRate}%",
-                        color = PrimaryBlue,
-                        fontSize = 29.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
+                Text(
+                    text = "Monthly Overview",
+                    color = TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = currentMonthLabel(),
+                    color = PrimaryBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = Color(0xFFEAF1FB),
-                            shape = CircleShape
-                        ),
+                    modifier = Modifier.size(118.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = "Monthly attendance",
-                        tint = PrimaryBlue,
-                        modifier = Modifier.size(25.dp)
-                    )
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val strokeWidth = 13.dp.toPx()
+                        drawArc(
+                            color = Color(0xFFEAF0F8),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                        val progress = overview.attendanceRate.coerceIn(0, 100) * 3.6f
+                        if (progress > 0f) {
+                            drawArc(
+                                color = Success,
+                                startAngle = -90f,
+                                sweepAngle = progress,
+                                useCenter = false,
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${overview.attendanceRate}%",
+                            color = TextPrimary,
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "Attendance",
+                            color = TextSecondary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(18.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    AttendanceLegendRow("Present", overview.present, Success)
+                    AttendanceLegendRow("Absent", overview.absent, Color(0xFFFF982F))
+                    AttendanceLegendRow("Leave", overview.leave, PrimaryBlue)
                 }
             }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
+            Spacer(modifier = Modifier.height(15.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Present",
-                    value = overview.present,
-                    icon = Icons.Default.Verified,
-                    iconColor = Success,
-                    iconBackground = SuccessLight
-                )
-
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Late",
-                    value = overview.late,
-                    icon = Icons.Default.AccessTime,
-                    iconColor = Color(0xFFB7791F),
-                    iconBackground = Color(0xFFFFF5E5)
-                )
+                CompactMetric("Late", overview.late, Modifier.weight(1f))
+                CompactMetric("Short Hours", overview.shortHours, Modifier.weight(1f))
+                CompactMetric("Not Checked Out", overview.checkOutRequired, Modifier.weight(1f))
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Short Hours",
-                    value = overview.shortHours,
-                    icon = Icons.Default.AccessTime,
-                    iconColor = PrimaryBlue,
-                    iconBackground = Color(0xFFEAF1FB)
-                )
-
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Leave",
-                    value = overview.leave,
-                    icon = Icons.Default.EventAvailable,
-                    iconColor = Teal,
-                    iconBackground = TealLight
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Absent",
-                    value = overview.absent,
-                    icon = Icons.Default.CalendarMonth,
-                    iconColor = Color(0xFFD64545),
-                    iconBackground = Color(0xFFFFEEEE)
-                )
-
-                MonthlyAttendanceItem(
-                    modifier = Modifier.weight(1f),
-                    title = "Not Check-out",
-                    value = overview.checkOutRequired,
-                    icon = Icons.Default.Schedule,
-                    iconColor = Color(0xFFC28A00),
-                    iconBackground = Color(0xFFFFF8E1)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            MonthlyAttendanceItem(
-                modifier = Modifier.fillMaxWidth(),
-                title = "Not Marked",
-                value = overview.notMarked,
-                icon = Icons.Default.AccessTime,
-                iconColor = TextSecondary,
-                iconBackground = Color(0xFFF1F3F5)
-            )
+            Spacer(modifier = Modifier.height(8.dp))
+            CompactMetric("Not Marked", overview.notMarked, Modifier.fillMaxWidth())
         }
     }
 }
+
+@Composable
+private fun AttendanceLegendRow(label: String, value: Int, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Text(value.toString(), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun CompactMetric(label: String, value: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Background)
+            .padding(horizontal = 10.dp, vertical = 9.dp)
+    ) {
+        Text(label, color = TextSecondary, fontSize = 9.sp, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        Text(value.toString(), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun currentMonthLabel(): String =
+    LocalDateTime.now(SriLankaZone).format(DateTimeFormatter.ofPattern("MMM yyyy"))
 
 // =============================================================
 // MONTHLY ATTENDANCE ITEM
@@ -854,7 +1188,7 @@ private fun LocationCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
@@ -866,7 +1200,7 @@ private fun LocationCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(15.dp),
+                .padding(horizontal = 13.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
@@ -939,66 +1273,64 @@ private fun LeaveNavigationCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(Color(0xFFE9F0FF), Color(0xFFDCE7FF))
+                    )
+                )
+                .padding(horizontal = 17.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .background(
-                        color = Color(0xFFEAF1FB),
-                        shape = CircleShape
-                    ),
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(Color.White.copy(alpha = 0.88f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.EventAvailable,
-                    contentDescription = "Leave",
+                    contentDescription = "Leave management",
                     tint = PrimaryBlue,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(25.dp)
                 )
             }
-
             Spacer(modifier = Modifier.width(13.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Apply for Leave",
-                    color = TextPrimary,
+                    text = "Leave Management",
+                    color = NavyDeep,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
-
                 Spacer(modifier = Modifier.height(4.dp))
-
                 Text(
-                    text = "Submit a new request or check your leave status.",
-                    color = TextSecondary,
+                    text = "Apply for leave and track your requests",
+                    color = Color(0xFF536687),
                     fontSize = 11.sp
                 )
             }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                "Open Leave",
-                tint = PrimaryBlue,
-                modifier = Modifier.size(21.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.9f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Open leave management",
+                    tint = PrimaryBlue,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -1015,66 +1347,70 @@ private fun AiAssistantCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = NavyBlue),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF0B3B9D), Color(0xFF061D5C))
+                    )
+                )
+                .padding(start = 9.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.ai_assistant_robot),
+                contentDescription = "BioVerity AI assistant robot",
                 modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        color = Color(0xFFEAF1FB),
-                        shape = RoundedCornerShape(15.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Verified,
-                    contentDescription = "AI Assistant",
-                    tint = PrimaryBlue,
-                    modifier = Modifier.size(27.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(13.dp))
-
+                    .size(116.dp)
+                    .padding(1.dp),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(modifier = Modifier.width(7.dp))
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = "BioVerity AI Assistant",
-                    color = TextPrimary,
+                    color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
-                    text = "Ask questions and get intelligent assistance.",
-                    color = TextSecondary,
-                    fontSize = 11.sp
+                    text = "Your smart companion for attendance, leave and work insights.",
+                    color = Color.White.copy(alpha = 0.84f),
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
                 )
+                Spacer(modifier = Modifier.height(11.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White)
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Chat Now",
+                        color = NavyBlue,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = NavyBlue,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Open AI Assistant",
-                tint = PrimaryBlue,
-                modifier = Modifier.size(21.dp)
-            )
         }
     }
 }
@@ -1087,12 +1423,12 @@ private fun AiAssistantCard(
 private fun EmptyRecentAttendance() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = CardWhite
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
+            defaultElevation = 2.dp
         )
     ) {
 
