@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.bioverity.attendance.data.model.Employee
 import com.bioverity.attendance.data.session.AppSession
+import com.bioverity.attendance.ui.theme.NavyDark
 import com.bioverity.attendance.viewmodel.ProfileViewModel
 
 // ============================================================
@@ -124,7 +125,7 @@ fun ProfileScreen(
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = ProfileNavy
+                    tint = NavyDark
                 )
             }
 
@@ -461,15 +462,16 @@ private fun ProfileContent(
 // PROFILE HEADER CARD
 // ============================================================
 
+
 @Composable
 private fun ProfileHeaderCard(
     employee: Employee
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(25.dp),
+        shape = RoundedCornerShape(22.dp),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 5.dp
+            defaultElevation = 3.dp
         ),
         colors = CardDefaults.cardColors(
             containerColor = ProfileNavy
@@ -481,92 +483,120 @@ private fun ProfileHeaderCard(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            ProfileNavyDark,
-                            ProfileNavy,
-                            ProfileBlueDark,
-                            ProfileBlue
+                            Color(0xFF102A43),
+                            Color(0xFF174A85),
+                            Color(0xFF2563EB)
                         )
                     )
                 )
         ) {
-            // DECORATIVE BACKGROUND CIRCLES
-
+            // Subtle decorative background
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 18.dp, end = 18.dp)
+                    .padding(top = 15.dp, end = 18.dp)
                     .size(105.dp)
                     .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
-                        shape = CircleShape
+                        1.dp,
+                        Color.White.copy(alpha = 0.10f),
+                        CircleShape
                     )
             )
 
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 25.dp, bottom = 20.dp)
-                    .size(65.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 65.dp, bottom = 10.dp)
+                    .size(55.dp)
                     .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
-                        shape = CircleShape
+                        1.dp,
+                        Color.White.copy(alpha = 0.08f),
+                        CircleShape
                     )
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = 20.dp,
-                        vertical = 27.dp
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(19.dp)
             ) {
-
-                ProfilePhoto(
-                    name = employee.name,
-                    imageUrl = employee.imageUrl
+                Text(
+                    text = "EMPLOYEE PROFILE",
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
                 )
 
                 Spacer(modifier = Modifier.height(17.dp))
 
-                Text(
-                    text = employee.name,
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ProfilePhoto(
+                        name = employee.name,
+                        imageUrl = employee.imageUrl,
+                        size = 88
+                    )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
 
-                Text(
-                    text = employee.position ?: "Employee",
-                    color = Color(0xFFD9E8FF),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = employee.name.ifBlank {
+                                "Employee"
+                            },
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = employee.position
+                                ?: "Employee",
+                            color = Color(0xFFDCE9FF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (!employee.department.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = employee.department,
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
 
                 if (!employee.employeeId.isNullOrBlank()) {
-
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.14f),
+                        color = Color.White.copy(alpha = 0.13f),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.25f),
-                            shape = CircleShape
+                            1.dp,
+                            Color.White.copy(alpha = 0.18f),
+                            RoundedCornerShape(10.dp)
                         )
                     ) {
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = 17.dp,
-                                vertical = 9.dp
+                                horizontal = 12.dp,
+                                vertical = 8.dp
                             ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -574,10 +604,20 @@ private fun ProfileHeaderCard(
                                 imageVector = Icons.Default.Business,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
 
                             Spacer(modifier = Modifier.width(8.dp))
+
+                            Text(
+                                text = "EMPLOYEE ID",
+                                color = Color.White.copy(alpha = 0.72f),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.7.sp
+                            )
+
+                            Spacer(modifier = Modifier.width(9.dp))
 
                             Text(
                                 text = employee.employeeId,
@@ -589,83 +629,89 @@ private fun ProfileHeaderCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(17.dp))
+                Spacer(modifier = Modifier.height(15.dp))
 
-                Surface(
-                    color = Color.White.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(9.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 7.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VerifiedUser,
-                            contentDescription = null,
-                            tint = Color(0xFFB9E4FF),
-                            modifier = Modifier.size(15.dp)
-                        )
+                    Icon(
+                        imageVector = Icons.Default.VerifiedUser,
+                        contentDescription = null,
+                        tint = Color(0xFFB9E4FF),
+                        modifier = Modifier.size(14.dp)
+                    )
 
-                        Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
-                        Text(
-                            text = "BIOVERITY EMPLOYEE",
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
-                        )
-                    }
+                    Text(
+                        text = "BIOVERITY EMPLOYEE",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
                 }
             }
         }
     }
 }
 
+
 // ============================================================
 // PROFILE PHOTO
 // ============================================================
 
+
 @Composable
 private fun ProfilePhoto(
     name: String,
-    imageUrl: String?
+    imageUrl: String?,
+    size: Int = 88
 ) {
+    var imageLoadFailed by remember(imageUrl) {
+        mutableStateOf(false)
+    }
+
     Box(
         modifier = Modifier
-            .size(124.dp)
+            .size(size.dp)
             .border(
                 width = 3.dp,
-                color = Color.White.copy(alpha = 0.9f),
+                color = Color.White,
                 shape = CircleShape
             )
-            .padding(5.dp)
+            .padding(4.dp)
             .clip(CircleShape)
             .background(ProfileBlueLight),
         contentAlignment = Alignment.Center
     ) {
-        if (!imageUrl.isNullOrBlank()) {
+        if (!imageUrl.isNullOrBlank() && !imageLoadFailed) {
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "$name profile photo",
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(CircleShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                onError = {
+                    imageLoadFailed = true
+                }
             )
         } else {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "$name profile photo",
-                modifier = Modifier.size(62.dp),
-                tint = ProfileBlueDark
+            Text(
+                text = name
+                    .trim()
+                    .take(1)
+                    .uppercase()
+                    .ifBlank { "E" },
+                color = ProfileBlueDark,
+                fontSize = 29.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
 }
+
 
 // ============================================================
 // SECTION TITLE
